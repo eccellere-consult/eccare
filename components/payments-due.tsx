@@ -59,7 +59,18 @@ function loadRazorpayScript(): Promise<boolean> {
  *  underlying /api/v1/community/fee-charges, canAccessElder allows either side to
  *  view and pay. Mirrors the vendor checkout flow (app/community/vendors/[id]/
  *  checkout/page.tsx) for the actual Razorpay integration. */
-export function PaymentsDue({ elderUserId }: { elderUserId: string }) {
+export function PaymentsDue({
+  elderUserId,
+  between,
+  otherDueCount = 0,
+}: {
+  elderUserId: string;
+  /** Shown after the fees still to pay and before what is already paid: the household bills to
+   *  pay, so one screen lists everything owed (components/pay-screen.tsx). */
+  between?: React.ReactNode;
+  /** How many of those other things are due, so "Nothing due" is only said when it is true. */
+  otherDueCount?: number;
+}) {
   const lang = useLanguage();
   const t = (key: TranslationKey) => translate(key, lang?.language ?? 'en');
   const [charges, setCharges] = useState<FeeCharge[]>([]);
@@ -194,8 +205,8 @@ export function PaymentsDue({ elderUserId }: { elderUserId: string }) {
       )}
 
       <section>
-        <h2 className="text-lg font-bold text-text">{t('shared.paymentsDue.due')}</h2>
-        {due.length === 0 ? (
+        <h2 className="text-lg font-bold text-text">{t('shared.pay.toPayNow')}</h2>
+        {due.length === 0 && otherDueCount > 0 ? null : due.length === 0 ? (
           <Card className="mt-3">
             <CardContent className="flex flex-col items-center gap-2 py-8 text-center text-text-secondary">
               <Check className="h-8 w-8 text-success-600" />
@@ -208,9 +219,10 @@ export function PaymentsDue({ elderUserId }: { elderUserId: string }) {
               const overdue = new Date(c.dueDate) < new Date();
               return (
                 <Card key={c.id} className={overdue ? 'border-danger-100 bg-danger-50' : undefined}>
-                  <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
+                  <CardContent className="flex flex-col gap-3 py-4">
+                    <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="font-bold text-text">{c.communityFee.label}</p>
+                      <p className="text-lg font-bold text-text">{c.communityFee.label}</p>
                       <p className="text-sm text-text-secondary">
                         {c.period}{c.neighborhoodMember.flatNumber ? ` · ${c.neighborhoodMember.flatNumber}` : ''}
                         {!c.payable ? ` · ${t('shared.paymentsDue.viewOnlyBilledTo').replace('{name}', c.resident.name)}` : ''}
@@ -221,16 +233,15 @@ export function PaymentsDue({ elderUserId }: { elderUserId: string }) {
                         {new Date(c.dueDate).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}
                       </p>
                     </div>
-                    <div className="flex items-center gap-3">
-                      <span className="text-lg font-bold text-text">₹{c.amount}</span>
-                      {c.payable ? (
-                        <Button size="sm" disabled={payingId === c.id} onClick={() => pay(c)}>
-                          {payingId === c.id ? t('shared.paymentsDue.opening') : t('shared.paymentsDue.payNow')}
-                        </Button>
-                      ) : (
-                        <Badge variant="muted">{t('shared.paymentsDue.viewOnly')}</Badge>
-                      )}
+                      <span className="whitespace-nowrap text-xl font-bold text-text">₹{c.amount}</span>
                     </div>
+                    {c.payable ? (
+                      <Button size="lg" className="w-full" disabled={payingId === c.id} onClick={() => pay(c)}>
+                        {payingId === c.id ? t('shared.paymentsDue.opening') : t('shared.pay.payAmount').replace('{amount}', String(c.amount))}
+                      </Button>
+                    ) : (
+                      <Badge variant="muted" className="w-fit">{t('shared.paymentsDue.viewOnly')}</Badge>
+                    )}
                   </CardContent>
                 </Card>
               );
@@ -239,9 +250,11 @@ export function PaymentsDue({ elderUserId }: { elderUserId: string }) {
         )}
       </section>
 
+      {between}
+
       {settled.length > 0 && (
         <section>
-          <h2 className="text-lg font-bold text-text">{t('shared.paymentsDue.history')}</h2>
+          <h2 className="text-lg font-bold text-text">{t('shared.pay.alreadyPaid')}</h2>
           <div className="mt-3 flex flex-col gap-2">
             {settled.map((c) => (
               <div key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border px-4 py-3">

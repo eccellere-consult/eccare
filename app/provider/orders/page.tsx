@@ -196,6 +196,8 @@ function OrderCard({
 
 const CHECK_EVERY_MS = 30_000;
 
+const rupees = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+
 export default function ProviderOrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -204,6 +206,7 @@ export default function ProviderOrdersPage() {
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
   const seen = useRef<Set<string> | null>(null);
+  const [earnings, setEarnings] = useState<{ today: number; week: number; weekFee: number; weekReceive: number; weekOrders: number } | null>(null);
 
   /** Loads the list. `quiet` is the half-minute check: no "Loading…", and a sound if a new order came in. */
   const load = useCallback(async (quiet = false) => {
@@ -215,6 +218,8 @@ export default function ProviderOrdersPage() {
       seen.current = new Set(waiting);
       setOrders(list);
       setLoadFailed(false);
+      // The summary is a nicety: if it cannot be read, the orders still show.
+      api('/provider/orders/earnings').then(setEarnings).catch(() => {});
     } catch {
       // A failed check must not look like "no orders". Keep what is on screen and say so.
       setLoadFailed(true);
@@ -330,6 +335,34 @@ export default function ProviderOrdersPage() {
             )}
             {section('To pack and hand over', toPack)}
             {fresh.length === 0 && toPack.length === 0 && <p className="text-text-secondary">Nothing is waiting on you right now.</p>}
+            {earnings && (
+              <Card>
+                <CardContent className="pt-6">
+                  <h2 className="text-lg font-bold text-text">Your earnings</h2>
+                  <div className="mt-3 grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-sm text-text-secondary">Today</p>
+                      <p className="text-xl font-bold text-text">{rupees(earnings.today)}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-text-secondary">Last 7 days ({earnings.weekOrders === 1 ? '1 order' : `${earnings.weekOrders} orders`})</p>
+                      <p className="text-xl font-bold text-text">{rupees(earnings.week)}</p>
+                    </div>
+                    <div className="border-t border-border pt-3">
+                      <p className="text-sm text-text-secondary">EC fee, last 7 days</p>
+                      <p className="text-xl font-bold text-text">{rupees(earnings.weekFee)}</p>
+                    </div>
+                    <div className="border-t border-border pt-3">
+                      <p className="text-sm text-text-secondary">You receive</p>
+                      <p className="text-2xl font-bold text-success-600">{rupees(earnings.weekReceive)}</p>
+                    </div>
+                  </div>
+                  <p className="mt-3 text-sm text-text-secondary">
+                    Sales of your items only. Delivery charges go to the delivery partner. Cancelled orders are not counted.
+                  </p>
+                </CardContent>
+              </Card>
+            )}
             {section('Delivered. Waiting for the customer to confirm', awaitingConfirmation)}
             {section('Finished', history)}
           </div>

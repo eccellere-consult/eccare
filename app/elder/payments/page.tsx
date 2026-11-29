@@ -1,5 +1,5 @@
 import { getServerUser } from '@/lib/server-session';
-import { PaymentsDue } from '@/components/payments-due';
+import { PayScreen } from '@/components/pay-screen';
 import { t as translate } from '@/lib/i18n/dictionary';
 
 export const dynamic = 'force-dynamic';
@@ -13,7 +13,7 @@ export default async function ElderPaymentsPage() {
       <h1 className="text-2xl font-bold text-text">{t('elder.payments.title')}</h1>
       <p className="mt-1 text-text-secondary">{t('elder.payments.subtitle')}</p>
       <div className="mt-6">
-        {user && <PaymentsDue elderUserId={user.id} />}
+        {user && <PayScreen elderUserId={user.id} />}
       </div>
     </div>
   );

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { ActingForSwitch } from '@/components/acting-for-switch';
-import { PaymentsDue } from '@/components/payments-due';
+import { PayScreen } from '@/components/pay-screen';
 
 interface Identity {
   id: string;
@@ -23,15 +23,15 @@ export function PaymentsTabs({
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-text">Payments</h1>
+      <h1 className="text-2xl font-bold text-text">Pay</h1>
       <p className="mt-1 text-text-secondary">
-        {isSelf ? 'Your own community association fees, if you belong to one.' : "Association fees for this elder's home."}
+        {isSelf ? 'Your own association fees and household bills.' : "Association fees and household bills for this elder's home."}
       </p>
 
       <ActingForSwitch elders={elders} selfId={self.id} activeId={active.id} onChange={setActiveId} className="mt-4" />
 
       <div className="mt-6">
-        <PaymentsDue elderUserId={active.id} />
+        <PayScreen key={active.id} elderUserId={active.id} />
       </div>
     </div>
   );
