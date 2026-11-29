@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { PackageCheck, Phone, Navigation, Bike, Banknote } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { PackageCheck, Phone, Navigation, Bike, Banknote, BellRing, RefreshCw } from 'lucide-react';
+import { playMedicineBeep } from '@/lib/beep';
 import { mapsDirectionsUrl } from '@/lib/geo';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -42,6 +43,16 @@ const JOB_LINE: Record<string, string> = {
   cancelled: 'Delivery cancelled',
 };
 
+/** What the shop reads on each order, in place of the system's own words. */
+const STATUS_LABEL: Record<Order['status'], string> = {
+  pending: 'Not paid yet',
+  paid: 'New',
+  confirmed: 'Accepted: pack it',
+  delivered: 'Delivered',
+  closed: 'Completed',
+  cancelled: 'Cancelled',
+};
+
 const STATUS_VARIANT = {
   pending: 'muted',
   paid: 'accent',
@@ -72,6 +83,8 @@ function OrderCard({
   onCashReceived: () => void;
 }) {
   const job = o.deliveryJob && o.deliveryJob.status !== 'cancelled' ? o.deliveryJob : null;
+  // Declining a paid order takes two taps, so a slip of the thumb cannot cancel it.
+  const [declining, setDeclining] = useState(false);
   const partner = job?.partner?.provider.user;
   return (
     <Card>
@@ -86,7 +99,7 @@ function OrderCard({
               </a>
             )}
           </div>
-          <Badge variant={STATUS_VARIANT[o.status]}>{o.status}</Badge>
+          <Badge variant={STATUS_VARIANT[o.status]}>{STATUS_LABEL[o.status]}</Badge>
         </div>
         <p className="mt-2 text-sm text-text-secondary">{o.deliveryAddress}</p>
         {o.elderUser.location && (
@@ -137,27 +150,42 @@ function OrderCard({
                   <Banknote className="h-4 w-4" /> ₹{Number(job.cashToShop).toFixed(2)} cash received
                 </p>
               ) : (
-                <Button size="sm" variant="outline" className="mt-2" disabled={busy} onClick={onCashReceived}>
+                <Button variant="outline" className="mt-2" disabled={busy} onClick={onCashReceived}>
                   <Banknote className="mr-1.5 h-4 w-4" /> I received ₹{Number(job.cashToShop).toFixed(2)} from the partner
                 </Button>
               )
             )}
           </div>
         )}
-        {o.status === 'paid' && (
-          <div className="mt-4 flex gap-2">
-            <Button size="sm" disabled={busy} onClick={() => onDecide('confirmed')}>
-              Confirm order
+        {o.status === 'paid' && !declining && (
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <Button className="h-14 text-base" disabled={busy} onClick={() => onDecide('confirmed')}>
+              {busy ? 'Saving…' : 'Accept order'}
             </Button>
-            <Button size="sm" variant="outline" className="text-danger-600" disabled={busy} onClick={() => onDecide('cancelled')}>
-              Cancel
+            <Button className="h-14 text-base text-danger-600" variant="outline" disabled={busy} onClick={() => setDeclining(true)}>
+              Decline
             </Button>
+          </div>
+        )}
+        {o.status === 'paid' && declining && (
+          <div className="mt-4 rounded-xl border border-danger-600/30 bg-danger-50 p-3">
+            <p className="font-semibold text-danger-900">
+              Decline this order? {o.paymentMethod === 'cod' ? '' : `The customer has paid ₹${o.totalAmount}. It is refunded to them in full. `}This cannot be undone.
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <Button className="h-12" variant="outline" disabled={busy} onClick={() => setDeclining(false)}>
+                Keep the order
+              </Button>
+              <Button className="h-12" variant="danger" disabled={busy} onClick={() => onDecide('cancelled')}>
+                {busy ? 'Saving…' : 'Yes, decline'}
+              </Button>
+            </div>
           </div>
         )}
         {o.status === 'confirmed' && !job && (
           <div className="mt-4">
-            <Button size="sm" disabled={busy} onClick={() => onDecide('delivered')}>
-              Mark delivered
+            <Button className="h-14 w-full text-base" disabled={busy} onClick={() => onDecide('delivered')}>
+              {busy ? 'Saving…' : 'I have delivered it'}
             </Button>
           </div>
         )}
@@ -166,110 +194,144 @@ function OrderCard({
   );
 }
 
+const CHECK_EVERY_MS = 30_000;
+
 export default function ProviderOrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState('');
+  const seen = useRef<Set<string> | null>(null);
 
-  async function load() {
-    setLoading(true);
+  /** Loads the list. `quiet` is the half-minute check: no "Loading…", and a sound if a new order came in. */
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true);
     try {
-      setOrders(await api('/provider/orders'));
+      const list: Order[] = await api('/provider/orders');
+      const waiting = list.filter((o) => o.status === 'paid' || o.status === 'confirmed').map((o) => o.id);
+      if (seen.current && waiting.some((id) => !seen.current!.has(id))) playMedicineBeep();
+      seen.current = new Set(waiting);
+      setOrders(list);
+      setLoadFailed(false);
     } catch {
-      /* leave list empty */
+      // A failed check must not look like "no orders". Keep what is on screen and say so.
+      setLoadFailed(true);
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
     load();
-  }, []);
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') load(true);
+    }, CHECK_EVERY_MS);
+    return () => clearInterval(timer);
+  }, [load]);
 
-  async function cashReceived(id: string) {
+  async function act(id: string, run: () => Promise<unknown>, success: string) {
     setBusyId(id);
+    setError('');
+    setDone('');
     try {
-      await api(`/provider/orders/${id}/cash-received`, { method: 'POST' });
-      await load();
+      await run();
+      setDone(success);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'That did not save. Please try again.');
     } finally {
+      await load(true);
       setBusyId(null);
     }
   }
 
-  async function decide(id: string, status: 'confirmed' | 'delivered' | 'cancelled') {
-    setBusyId(id);
-    try {
-      await api(`/provider/orders/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status }),
-      });
-      await load();
-    } finally {
-      setBusyId(null);
-    }
-  }
+  const cashReceived = (id: string) => act(id, () => api(`/provider/orders/${id}/cash-received`, { method: 'POST' }), 'Cash marked as received.');
 
-  const pendingFulfillment = orders.filter((o) => o.status === 'paid' || o.status === 'confirmed');
+  const DONE_LINE = { confirmed: 'Order accepted. Please pack it.', delivered: 'Marked as delivered.', cancelled: "Order declined. If the customer paid online, their money is being refunded." } as const;
+  const decide = (id: string, status: 'confirmed' | 'delivered' | 'cancelled') =>
+    act(
+      id,
+      () => api(`/provider/orders/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) }),
+      DONE_LINE[status],
+    );
+
+  const fresh = orders.filter((o) => o.status === 'paid');
+  const toPack = orders.filter((o) => o.status === 'confirmed');
   const awaitingConfirmation = orders.filter((o) => o.status === 'delivered');
   const history = orders.filter((o) => o.status === 'closed' || o.status === 'cancelled');
 
+  const section = (title: string, list: Order[]) =>
+    list.length > 0 && (
+      <div>
+        <h2 className="mb-3 text-lg font-bold text-text">
+          {title} ({list.length})
+        </h2>
+        <div className="flex flex-col gap-3">
+          {list.map((o) => (
+            <OrderCard key={o.id} order={o} busy={busyId === o.id} onDecide={(status) => decide(o.id, status)} onCashReceived={() => cashReceived(o.id)} />
+          ))}
+        </div>
+      </div>
+    );
+
   return (
     <div>
-      <h1 className="text-2xl font-bold text-text">Incoming orders</h1>
-      <p className="mt-1 text-text-secondary">Orders placed against your catalog.</p>
+      <h1 className="text-2xl font-bold text-text">Your orders</h1>
+      <p className="mt-1 text-text-secondary">New orders appear here by themselves. Keep this page open to hear them arrive.</p>
       <ShopDeliverySwitch />
+
+      {error && (
+        <p className="mt-4 rounded-xl bg-danger-50 px-4 py-3 font-semibold text-danger-900" role="alert">
+          {error}
+        </p>
+      )}
+      {done && !error && (
+        <p className="mt-4 rounded-xl bg-success-50 px-4 py-3 font-semibold text-success-600" role="status">
+          {done}
+        </p>
+      )}
+      {loadFailed && (
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-accent-50 px-4 py-3 font-semibold text-accent-900" role="alert">
+          <span className="flex-1">Could not check for orders just now. Your internet may be off.</span>
+          <Button variant="outline" onClick={() => load()}>
+            <RefreshCw className="h-4 w-4" />
+            Try again
+          </Button>
+        </div>
+      )}
 
       <div className="mt-6">
         {loading ? (
           <p className="text-text-secondary">Loading…</p>
         ) : orders.length === 0 ? (
-          <Card>
-            <CardContent className="flex flex-col items-center gap-2 py-12 text-center text-text-secondary">
-              <PackageCheck className="h-8 w-8 text-primary-600" />
-              No orders yet.
-            </CardContent>
-          </Card>
+          !loadFailed && (
+            <Card>
+              <CardContent className="flex flex-col items-center gap-2 py-12 text-center text-text-secondary">
+                <PackageCheck className="h-8 w-8 text-primary-600" />
+                No orders yet.
+              </CardContent>
+            </Card>
+          )
         ) : (
           <div className="flex flex-col gap-8">
-            <div>
-              <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-text-secondary">
-                Pending fulfillment {pendingFulfillment.length > 0 && `(${pendingFulfillment.length})`}
-              </h2>
-              {pendingFulfillment.length === 0 ? (
-                <p className="text-sm text-text-secondary">Nothing waiting on you right now.</p>
-              ) : (
-                <div className="flex flex-col gap-3">
-                  {pendingFulfillment.map((o) => (
-                    <OrderCard key={o.id} order={o} busy={busyId === o.id} onDecide={(status) => decide(o.id, status)} onCashReceived={() => cashReceived(o.id)} />
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {awaitingConfirmation.length > 0 && (
-              <div>
-                <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-text-secondary">
-                  Delivered — awaiting customer confirmation ({awaitingConfirmation.length})
+            {fresh.length > 0 && (
+              <div className="rounded-2xl border-2 border-accent-600 bg-accent-50 p-3">
+                <h2 className="mb-3 flex items-center gap-2 text-xl font-bold text-accent-900">
+                  <BellRing className="h-6 w-6" />
+                  {fresh.length === 1 ? '1 new order. Accept it?' : `${fresh.length} new orders. Accept them?`}
                 </h2>
                 <div className="flex flex-col gap-3">
-                  {awaitingConfirmation.map((o) => (
+                  {fresh.map((o) => (
                     <OrderCard key={o.id} order={o} busy={busyId === o.id} onDecide={(status) => decide(o.id, status)} onCashReceived={() => cashReceived(o.id)} />
                   ))}
                 </div>
               </div>
             )}
-
-            {history.length > 0 && (
-              <div>
-                <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-text-secondary">History</h2>
-                <div className="flex flex-col gap-3">
-                  {history.map((o) => (
-                    <OrderCard key={o.id} order={o} busy={busyId === o.id} onDecide={(status) => decide(o.id, status)} onCashReceived={() => cashReceived(o.id)} />
-                  ))}
-                </div>
-              </div>
-            )}
+            {section('To pack and hand over', toPack)}
+            {fresh.length === 0 && toPack.length === 0 && <p className="text-text-secondary">Nothing is waiting on you right now.</p>}
+            {section('Delivered. Waiting for the customer to confirm', awaitingConfirmation)}
+            {section('Finished', history)}
           </div>
         )}
       </div>

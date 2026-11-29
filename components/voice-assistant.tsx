@@ -1,5 +1,6 @@
 'use client';
 
+import { buildSosMessage, openFirstAndReturnRest } from '@/lib/emergency-notify';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
@@ -224,13 +225,29 @@ export function VoiceAssistant({ userName }: { userName?: string }) {
     async (action: string, actionData: Record<string, unknown> | undefined) => {
       if (action === 'trigger_sos') {
         const { lat, lng } = await getLocation();
-        await fetch('/api/v1/emergency/sos', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({ triggerType: 'voice', lat, lng }),
-        }).catch(() => {});
-        return;
+        // The same path as the red help button: record the alert (which notifies family), then open
+        // the first family member's WhatsApp chat with the emergency message. If the alert did not
+        // go through, say so: silence here would leave the elder believing help is coming.
+        try {
+          const res = await fetch('/api/v1/emergency/sos', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ triggerType: 'voice', lat, lng }),
+          });
+          const json = await res.json().catch(() => null);
+          if (!res.ok || !json?.success) return false;
+          if (Array.isArray(json.data?.whatsappRecipients)) {
+            try {
+              openFirstAndReturnRest(json.data.whatsappRecipients, buildSosMessage('This is an emergency, I need help.{{location}}', lat, lng));
+            } catch {
+              /* a blocked pop-up must not undo an alert that was sent */
+            }
+          }
+          return true;
+        } catch {
+          return false;
+        }
       }
 
       if (action === 'call_contact') {
@@ -287,8 +304,11 @@ export function VoiceAssistant({ userName }: { userName?: string }) {
         }
 
         const speaking = say(result.response, run);
-        await dispatchAction(result.action, result.actionData);
+        const worked = await dispatchAction(result.action, result.actionData);
         await speaking;
+        if (worked === false && run === runRef.current) {
+          await say('I could not send the alert. Please press the red help button, or call your family now.', run);
+        }
         // A clarifying question ("which doctor?") means she is waiting for an answer — listen again.
         if (run === runRef.current && openRef.current && result.action === 'none' && /\?\s*$/.test(result.response)) {
           startListening();

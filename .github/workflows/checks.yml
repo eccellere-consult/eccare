@@ -70,6 +70,9 @@ jobs:
       - name: Emergency card (blood group list, old free-typed values read correctly)
         run: node --experimental-strip-types --test lib/emergency-card.test.mjs
 
+      - name: Family status card (never "All clear" with an open SOS or missed medicines)
+        run: node --experimental-strip-types --test lib/elder-status.test.mjs
+
       - name: Type check
         run: npm run typecheck
 

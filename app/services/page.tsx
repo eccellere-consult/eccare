@@ -1,5 +1,5 @@
 import { isCaregiverEligible } from '@/lib/age';
-import { prisma } from '@/lib/db';
+import { getAcceptedElders } from '@/lib/family-elders';
 import { getServerUser } from '@/lib/server-session';
 import { getFeatureSwitches } from '@/lib/feature-switches';
 import { ServicesClient } from './services-client';
@@ -14,18 +14,12 @@ export const dynamic = 'force-dynamic';
 export default async function ServicesPage() {
   const user = await getServerUser();
 
-  const relation =
-    user?.role === 'caregiver' && isCaregiverEligible(user)
-      ? await prisma.familyRelation.findFirst({
-          where: { caregiverUserId: user.id, inviteStatus: 'accepted' },
-          include: { elderUser: true },
-        })
-      : null;
+  const elders = user?.role === 'caregiver' && isCaregiverEligible(user) ? await getAcceptedElders(user.id) : [];
 
   return (
     <ServicesClient
       role={user?.role ?? null}
-      elder={relation ? { id: relation.elderUserId, name: relation.elderUser.name } : null}
+      elders={elders}
       self={user ? { id: user.id, name: user.name } : null}
       features={await getFeatureSwitches()}
     />

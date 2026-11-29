@@ -34,6 +34,7 @@ interface Order {
   provider: { businessName: string; category: string };
   rating: Rating | null;
   paymentMethod?: 'razorpay' | 'cod';
+  refundId?: string | null;
   deliveryCharge?: string | null;
   deliveryJob?: {
     id: string;
@@ -205,6 +206,9 @@ export function OrdersList({ elderUserId }: { elderUserId?: string }) {
               ))}
             </div>
             <p className="mt-2 font-bold text-text">₹{o.totalAmount}</p>
+            {o.status === 'cancelled' && o.refundId && (
+              <p className="mt-1 text-sm font-semibold text-success-600">{t('elder.orders.refunded')}</p>
+            )}
             {o.deliveryCharge && (
               <p className="text-xs text-text-secondary">
                 {t('elder.orders.delivery.charge').replace('{amount}', String(Number(o.deliveryCharge)))}

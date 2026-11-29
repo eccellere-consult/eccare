@@ -1,5 +1,5 @@
-import { prisma } from '@/lib/db';
 import { getServerUser } from '@/lib/server-session';
+import { getAcceptedElders } from '@/lib/family-elders';
 import { getPrimaryNeighborhoodId } from '@/lib/community-access';
 import { ContactsTabs } from './contacts-tabs';
 
@@ -14,24 +14,11 @@ export default async function FamilyContactsPage() {
   const user = await getServerUser();
   if (!user) return null;
 
-  const relation = await prisma.familyRelation.findFirst({
-    where: { caregiverUserId: user.id, inviteStatus: 'accepted' },
-    include: { elderUser: true },
-  });
-
-  const [elderInCommunity, selfInCommunity] = await Promise.all([
-    relation ? getPrimaryNeighborhoodId(relation.elderUserId).then(Boolean) : Promise.resolve(false),
+  const linked = await getAcceptedElders(user.id);
+  const [elders, selfInCommunity] = await Promise.all([
+    Promise.all(linked.map(async (e) => ({ ...e, inCommunity: Boolean(await getPrimaryNeighborhoodId(e.id)) }))),
     getPrimaryNeighborhoodId(user.id).then(Boolean),
   ]);
 
-  return (
-    <ContactsTabs
-      elder={
-        relation
-          ? { id: relation.elderUserId, name: relation.elderUser.name, inCommunity: elderInCommunity }
-          : null
-      }
-      self={{ id: user.id, name: user.name, inCommunity: selfInCommunity }}
-    />
-  );
+  return <ContactsTabs elders={elders} self={{ id: user.id, name: user.name, inCommunity: selfInCommunity }} />;
 }

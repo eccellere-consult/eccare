@@ -1,18 +1,21 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, CheckCircle2, Phone, Clock, Settings, CalendarClock, Pill } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Phone, Clock, Settings, CalendarClock, Pill, RefreshCw, CircleHelp } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { countMissed, elderStatus } from '@/lib/elder-status';
 
 interface Reminder {
   id: string;
   status: 'pending' | 'taken' | 'missed' | 'snoozed';
+  scheduledAt: string;
 }
 interface SosEvent {
   id: string;
-  status: 'active' | 'acknowledged' | 'resolved';
+  status: 'triggered' | 'acknowledged' | 'resolved';
   createdAt: string;
 }
 interface Appointment {
@@ -25,8 +28,6 @@ interface DashboardData {
   todayReminders: Reminder[];
   upcomingAppointments: Appointment[];
 }
-
-const RECENT_SOS_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /** One elder's "at a glance" status on the caregiver dashboard — SOS status,
  *  today's medication adherence, and the next appointment — all from the
@@ -48,23 +49,52 @@ export function FamilyDashboardElderCard({
 }) {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  // "Could not check" is its own answer. It must never fall through to "All clear".
+  const [failed, setFailed] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [closeError, setCloseError] = useState('');
 
-  useEffect(() => {
+  const load = useCallback(() => {
     setLoading(true);
+    setFailed(false);
     fetch(`/api/v1/family/dashboard/${elderId}`, { credentials: 'include' })
       .then((r) => r.json())
-      .then((j) => { if (j.success) setData(j.data); })
+      .then((j) => {
+        if (j?.success) setData(j.data);
+        else setFailed(true);
+      })
+      .catch(() => setFailed(true))
       .finally(() => setLoading(false));
   }, [elderId]);
 
-  const recentSos = data?.recentSos?.[0];
-  const sosNeedsAttention =
-    recentSos &&
-    recentSos.status !== 'resolved' &&
-    Date.now() - new Date(recentSos.createdAt).getTime() < RECENT_SOS_WINDOW_MS;
+  useEffect(load, [load]);
+
+  const status = data ? elderStatus(data.recentSos, data.todayReminders) : null;
+  const sosTime = (at: string | Date) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  async function markSafe(sosId: string) {
+    setClosing(true);
+    setCloseError('');
+    try {
+      const res = await fetch(`/api/v1/emergency/sos/${sosId}`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'resolve' }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) throw new Error();
+      load();
+    } catch {
+      setCloseError('Could not save that. Please try again.');
+    } finally {
+      setClosing(false);
+    }
+  }
 
   const takenCount = data?.todayReminders.filter((r) => r.status === 'taken').length ?? 0;
   const totalCount = data?.todayReminders.length ?? 0;
+  const missedCount = data ? countMissed(data.todayReminders, Date.now()) : 0;
   const nextAppointment = data?.upcomingAppointments?.[0];
 
   return (
@@ -85,10 +115,10 @@ export function FamilyDashboardElderCard({
       <CardContent className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-4 text-sm text-text-secondary">
           {phone && (
-            <span className="flex items-center gap-1.5">
+            <a href={`tel:${phone}`} className="flex min-h-11 items-center gap-1.5 rounded-xl bg-primary-50 px-3 font-semibold text-primary-900">
               <Phone className="h-4 w-4" />
-              {phone}
-            </span>
+              Call {phone}
+            </a>
           )}
           <span className="flex items-center gap-1.5">
             <Clock className="h-4 w-4" />
@@ -98,18 +128,37 @@ export function FamilyDashboardElderCard({
 
         {loading ? (
           <p className="text-sm text-text-secondary">Loading…</p>
+        ) : failed || !status ? (
+          <div className="flex flex-wrap items-center gap-3 rounded-xl bg-accent-50 px-3 py-2 text-sm font-semibold text-accent-900" role="status">
+            <CircleHelp className="h-4 w-4 shrink-0" />
+            <span className="flex-1">Could not check on {elderName} just now.</span>
+            <Button variant="outline" onClick={load}>
+              <RefreshCw className="h-4 w-4" />
+              Try again
+            </Button>
+          </div>
         ) : (
           <>
             <div
-              className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ${
-                sosNeedsAttention ? 'bg-danger-50 text-danger-900' : 'bg-success-50 text-success-900'
+              role="status"
+              className={`flex flex-wrap items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ${
+                status.level === 'alert' ? 'bg-danger-50 text-danger-900' : status.level === 'watch' ? 'bg-accent-50 text-accent-900' : 'bg-success-50 text-success-900'
               }`}
             >
-              {sosNeedsAttention ? <AlertTriangle className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
-              {sosNeedsAttention
-                ? `Needs attention — SOS at ${new Date(recentSos!.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-                : 'All clear'}
+              {status.level === 'ok' ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <AlertTriangle className="h-4 w-4 shrink-0" />}
+              <span className="flex-1">
+                {status.kind === 'sos_open' && `Needs help now. SOS at ${sosTime(status.sos.createdAt)}, not answered yet.`}
+                {status.kind === 'sos_handled' && `SOS at ${sosTime(status.sos.createdAt)}. Someone is on it.`}
+                {status.kind === 'medicines_missed' && `${status.missed === 1 ? '1 medicine' : `${status.missed} medicines`} missed today.`}
+                {status.kind === 'all_clear' && 'All clear'}
+              </span>
+              {(status.kind === 'sos_open' || status.kind === 'sos_handled') && (
+                <Button variant="outline" disabled={closing} onClick={() => markSafe(status.sos.id)}>
+                  {closing ? 'Saving…' : `${elderName} is safe now`}
+                </Button>
+              )}
             </div>
+            {closeError && <p className="text-sm font-semibold text-danger-600">{closeError}</p>}
 
             <div className="flex items-center gap-2 text-sm text-text-secondary">
               <Pill className="h-4 w-4 shrink-0" />
@@ -118,9 +167,14 @@ export function FamilyDashboardElderCard({
               ) : (
                 <span>
                   {takenCount} of {totalCount} doses taken today
-                  {takenCount < totalCount && (
+                  {missedCount > 0 && (
+                    <Badge variant="danger" className="ml-2">
+                      {missedCount} missed
+                    </Badge>
+                  )}
+                  {totalCount - takenCount - missedCount > 0 && (
                     <Badge variant="accent" className="ml-2">
-                      {totalCount - takenCount} pending
+                      {totalCount - takenCount - missedCount} still to take
                     </Badge>
                   )}
                 </span>

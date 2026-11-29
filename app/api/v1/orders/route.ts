@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { notifyShopOfNewOrder } from '@/lib/order-alerts';
 import { prisma } from '@/lib/db';
 import { getAuthUser } from '@/lib/auth';
 import { canAccessElder } from '@/lib/family-access';
@@ -120,6 +121,7 @@ export async function POST(req: NextRequest) {
     });
     // Accepted at once, so the delivery opens now. A failure here must not lose the order.
     await openDeliveryJob(order.id).catch((err) => console.error('Opening delivery failed:', err instanceof Error ? err.message : err));
+    await notifyShopOfNewOrder(order.id);
     return NextResponse.json(
       { success: true, data: { orderId: order.id, paymentMethod: 'cod', totalAmount, deliveryCharge } },
       { status: 201 },

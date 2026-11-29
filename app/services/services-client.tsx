@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { ActingForSwitch } from '@/components/acting-for-switch';
 import { ALL_OFF, type FeatureSwitches } from '@/lib/feature-switches-shared';
 import { SponsoredSlot } from '@/components/offers/offer-card';
 
@@ -132,24 +133,22 @@ const SERVICE_CATEGORIES: ServiceCategory[] = [
 
 export function ServicesClient({
   role,
-  elder,
+  elders,
   self,
   features = ALL_OFF,
 }: {
   role: string | null;
   /** Launch-day features that are On (lib/feature-switches.ts). */
   features?: FeatureSwitches;
-  /** null when the caregiver has no accepted elder yet, or the viewer isn't a
-   *  caregiver at all — "for myself" becomes the only option rather than a
-   *  dead end. */
-  elder: Identity | null;
+  /** Every linked elder; empty for a non-caregiver or a caregiver with no accepted elder yet. */
+  elders: Identity[];
   self: Identity | null;
 }) {
-  const [actingAs, setActingAs] = useState<'elder' | 'self'>(elder ? 'elder' : 'self');
-  const active = actingAs === 'elder' && elder ? elder : self;
+  const [activeId, setActiveId] = useState(elders[0]?.id ?? self?.id ?? '');
+  const active = elders.find((e) => e.id === activeId) ?? self;
   // Elder viewers have nothing to toggle (they ARE "self"); the toggle only
   // ever renders for a caregiver with at least one accepted elder.
-  const showToggle = role === 'caregiver' && Boolean(elder);
+  const showToggle = role === 'caregiver' && elders.length > 0;
   const elderParam = role === 'caregiver' && active ? `?elderUserId=${active.id}` : '';
 
   return (
@@ -160,25 +159,8 @@ export function ServicesClient({
         finish the order there.
       </p>
 
-      {showToggle && elder && self && (
-        <div className="mt-4 flex h-12 w-fit min-w-[16rem] items-center rounded-xl bg-primary-50 p-1">
-          {([
-            ['elder', elder.name],
-            ['self', 'For myself'],
-          ] as const).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => setActingAs(value)}
-              className={cn(
-                'flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-colors',
-                actingAs === value ? 'bg-surface text-primary-900 shadow-sm' : 'text-primary-900/70',
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+      {showToggle && self && active && (
+        <ActingForSwitch elders={elders} selfId={self.id} activeId={active.id} onChange={setActiveId} className="mt-4" />
       )}
 
       {features.offers && <SponsoredSlot slot="services_top" />}

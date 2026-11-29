@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
+import { notifyShopOfNewOrder } from '@/lib/order-alerts';
 import { getAuthUser } from '@/lib/auth';
 import { canAccessElder } from '@/lib/family-access';
 import { verifyPaymentSignature } from '@/lib/razorpay';
@@ -63,6 +64,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     },
     include: { items: true },
   });
+  // Only a payment that has just gone through tells the shop; the payment service's own notice
+  // (webhooks/razorpay) may have got here first, and then this point is never reached.
+  await notifyShopOfNewOrder(id);
 
   return NextResponse.json({ success: true, data: updated });
 }

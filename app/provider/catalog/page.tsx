@@ -77,8 +77,9 @@ export default function ProviderCatalogPage() {
     setLoading(true);
     try {
       setItems(await api('/provider/catalog'));
-    } catch {
-      /* leave list empty */
+    } catch (err) {
+      // A failed load must not look like an empty catalogue.
+      setError(`Could not load your items. ${err instanceof Error ? err.message : 'Please try again.'}`);
     } finally {
       setLoading(false);
     }
@@ -253,17 +254,29 @@ export default function ProviderCatalogPage() {
   }
 
   async function toggleStock(item: CatalogItem) {
-    await api(`/provider/catalog/${item.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ inStock: !item.inStock }),
-    });
+    setError('');
+    try {
+      await api(`/provider/catalog/${item.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ inStock: !item.inStock }),
+      });
+      setNotice(`${item.name} is now ${item.inStock ? 'out of stock' : 'in stock'}.`);
+    } catch (err) {
+      setError(`Could not change ${item.name}. ${err instanceof Error ? err.message : 'Please try again.'}`);
+    }
     load();
   }
 
   async function remove(id: string) {
     if (!confirm('Remove this item from your catalog?')) return;
-    await api(`/provider/catalog/${id}`, { method: 'DELETE' });
+    setError('');
+    try {
+      await api(`/provider/catalog/${id}`, { method: 'DELETE' });
+      setNotice('Item removed.');
+    } catch (err) {
+      setError(`Could not remove the item. ${err instanceof Error ? err.message : 'Please try again.'}`);
+    }
     load();
   }
 
