@@ -225,42 +225,48 @@ export function CommunityHubClient() {
         </div>
       </div>
 
-      <Card className="mt-6 border-danger-100 bg-danger-50 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <ShieldAlert className="h-8 w-8 shrink-0 text-danger-600" />
-            <div>
-              <p className="text-lg font-bold text-text">{t('community.hub.panicAlertTitle')}</p>
-              <p className="text-sm text-text-secondary">
-                {t('community.hub.panicAlertSub')}
-              </p>
+      {/* An elder already has the red Help button on every screen, and that alert reaches the family
+          and the committee too. A second alarm button here was one more thing to understand, so it
+          is shown only to people without that button (family members and other residents). Hidden
+          until the role is known, so it never flashes up for an elder. */}
+      {myRole !== null && myRole !== 'elder' && (
+        <Card className="mt-6 border-danger-100 bg-danger-50 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <ShieldAlert className="h-8 w-8 shrink-0 text-danger-600" />
+              <div>
+                <p className="text-lg font-bold text-text">{t('community.hub.panicAlertTitle')}</p>
+                <p className="text-sm text-text-secondary">
+                  {t('community.hub.panicAlertSub')}
+                </p>
+              </div>
             </div>
+            <Button variant="danger" size="lg" onClick={raisePanicAlert} disabled={panicBusy}>
+              {panicBusy ? t('community.hub.sending') : t('community.hub.getHelpNow')}
+            </Button>
           </div>
-          <Button variant="danger" size="lg" onClick={raisePanicAlert} disabled={panicBusy}>
-            {panicBusy ? t('community.hub.sending') : t('community.hub.getHelpNow')}
-          </Button>
-        </div>
-        {panicMsg && <p className="mt-3 font-semibold text-danger-900">{panicMsg}</p>}
-        {waRemaining.length > 0 && (
-          <div className="mt-3 flex flex-col gap-2">
-            <p className="text-sm font-semibold text-text">Also notify by WhatsApp:</p>
-            <div className="flex flex-wrap gap-2">
-              {waRemaining.map((r) => (
-                <a
-                  key={r.phone}
-                  href={buildWaLink(r.phone, waMessage)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 rounded-full bg-success-50 px-3 py-1.5 text-sm font-semibold text-success-600"
-                >
-                  <MessageCircle className="h-4 w-4" />
-                  {r.name}
-                </a>
-              ))}
+          {panicMsg && <p className="mt-3 font-semibold text-danger-900">{panicMsg}</p>}
+          {waRemaining.length > 0 && (
+            <div className="mt-3 flex flex-col gap-2">
+              <p className="text-sm font-semibold text-text">Also notify by WhatsApp:</p>
+              <div className="flex flex-wrap gap-2">
+                {waRemaining.map((r) => (
+                  <a
+                    key={r.phone}
+                    href={buildWaLink(r.phone, waMessage)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1.5 rounded-full bg-success-50 px-3 py-1.5 text-sm font-semibold text-success-600"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    {r.name}
+                  </a>
+                ))}
+              </div>
             </div>
-          </div>
-        )}
-      </Card>
+          )}
+        </Card>
+      )}
 
       {(() => {
         const all = (membership.role === 'member' ? BASE_TILES : [...BASE_TILES, MEMBERS_TILE, FEES_TILE]).filter(

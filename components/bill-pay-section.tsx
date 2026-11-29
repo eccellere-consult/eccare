@@ -55,7 +55,17 @@ function loadRazorpayScript(): Promise<boolean> {
 /** Shared between the elder's own Health page and the family per-elder page —
  *  same caregiver-writes/elder-reads convention as HealthEssentials. Bill
  *  payment is a direct Razorpay pass-through, no stored wallet balance. */
-export function BillPaySection({ elderUserId }: { elderUserId?: string }) {
+export function BillPaySection({
+  elderUserId,
+  dueOnly = false,
+  onDueCount,
+}: {
+  elderUserId?: string;
+  /** Only the bills waiting to be paid, as large cards, for the one Pay screen. Linking a biller
+   *  and recording a bill stay on the full Bill Pay page. */
+  dueOnly?: boolean;
+  onDueCount?: (count: number) => void;
+}) {
   const qs = elderUserId ? `?elderUserId=${elderUserId}` : '';
   const [billers, setBillers] = useState<Biller[]>([]);
   const [loading, setLoading] = useState(true);
@@ -187,6 +197,40 @@ export function BillPaySection({ elderUserId }: { elderUserId?: string }) {
       setPayingId(null);
     }
   }, [load]);
+
+  const dueBills = billers.flatMap((biller) => biller.bills.map((bill) => ({ bill, biller })));
+  useEffect(() => {
+    onDueCount?.(dueBills.length);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dueBills.length]);
+
+  if (dueOnly) {
+    if (loading || dueBills.length === 0) return error ? <p className="text-sm text-danger-600">{error}</p> : null;
+    return (
+      <div className="flex flex-col gap-3">
+        {error && <p className="text-sm text-danger-600">{error}</p>}
+        {dueBills.map(({ bill, biller }) => (
+          <Card key={bill.id}>
+            <CardContent className="flex flex-col gap-3 py-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-lg font-bold text-text">{biller.nickname || BILLER_META[biller.billerType].label}</p>
+                  <p className="text-sm text-text-secondary">
+                    {biller.billerName}
+                    {bill.dueDate ? ` · ${new Date(bill.dueDate).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}
+                  </p>
+                </div>
+                <span className="whitespace-nowrap text-xl font-bold text-text">₹{bill.amount}</span>
+              </div>
+              <Button size="lg" className="w-full" disabled={payingId === bill.id} onClick={() => pay(bill, biller.billerName)}>
+                {payingId === bill.id ? 'Opening…' : `Pay ₹${bill.amount}`}
+              </Button>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <section className="mt-8">

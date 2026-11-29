@@ -73,6 +73,9 @@ jobs:
       - name: Family status card (never "All clear" with an open SOS or missed medicines)
         run: node --experimental-strip-types --test lib/elder-status.test.mjs
 
+      - name: Shop earnings (goods only, India day, cancelled orders never counted)
+        run: node --experimental-strip-types --test lib/shop-earnings.test.mjs
+
       - name: Type check
         run: npm run typecheck
 
