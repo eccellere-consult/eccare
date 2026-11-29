@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { CheckCircle2, MessageCircle, Phone } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,9 +12,10 @@ import { isValidEmail, isValidPhone, EMAIL_FORMAT_MESSAGE, PHONE_FORMAT_MESSAGE 
 import { SUPPORTED_LANGUAGES } from '@/lib/i18n/languages';
 import { DateOfBirthField } from '@/components/dob-field';
 import { checkDateOfBirth, ELDER_AGE, DOB_ERROR_MESSAGES } from '@/lib/age';
+import { buildWaLink } from '@/lib/whatsapp';
+import { inviteMessage } from '@/lib/invite-message';
 
 export default function InviteElderPage() {
-  const router = useRouter();
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
@@ -78,12 +80,67 @@ export default function InviteElderPage() {
         throw new Error(json?.error?.message || 'Could not send invite.');
       }
       setSuccess(true);
-      setTimeout(() => router.push('/family'), 1500);
+      window.scrollTo(0, 0);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not send invite.');
     } finally {
       setLoading(false);
     }
+  }
+
+  // The invite is saved, but EC cannot message the elder by itself. So the very next thing offered
+  // is a ready message to send them, instead of a line of text and a jump back to the dashboard.
+  if (success) {
+    const elderName = name.trim();
+    return (
+      <div className="mx-auto max-w-lg">
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex items-center gap-3">
+              <CheckCircle2 className="h-10 w-10 shrink-0 text-success-600" />
+              <h1 className="text-2xl font-bold text-text">Invite saved</h1>
+            </div>
+            <p className="mt-3 text-lg text-text">
+              One more step: <strong>tell {elderName}</strong>. EC cannot message them by itself.
+            </p>
+            <p className="mt-2 text-text-secondary">They sign in to EC and tap Accept on their home screen.</p>
+            <div className="mt-5 flex flex-col gap-3">
+              {phone.trim() && (
+                <a
+                  href={buildWaLink(phone.trim(), inviteMessage(elderName))}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-success-600 px-4 py-2 text-center text-lg font-semibold text-white"
+                >
+                  <MessageCircle className="h-5 w-5 shrink-0" />
+                  Send a WhatsApp message
+                </a>
+              )}
+              {phone.trim() && (
+                <a
+                  href={`tel:${phone.trim()}`}
+                  className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border px-4 py-2 text-center font-semibold text-text"
+                >
+                  <Phone className="h-5 w-5 shrink-0" />
+                  Call {phone.trim()}
+                </a>
+              )}
+              {!phone.trim() && (
+                <p className="rounded-xl bg-accent-50 px-4 py-3 text-accent-900">
+                  You gave an email address only. Please call or write to them yourself and ask them to sign in to EC.
+                </p>
+              )}
+              <Button asChild variant="ghost" className="min-h-12">
+                <Link href="/family">Done, back to my family</Link>
+              </Button>
+            </div>
+            <p className="mt-4 text-sm text-text-secondary">
+              The reminder and Cancel invite stay on your family dashboard until they accept.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   return (
@@ -173,7 +230,6 @@ export default function InviteElderPage() {
             </div>
 
             {error && <p className="text-sm text-danger-600">{error}</p>}
-            {success && <p className="text-sm text-success-600">Invite sent — redirecting...</p>}
 
             <Button type="submit" disabled={loading} size="lg">
               {loading ? 'Sending...' : 'Send Invite'}

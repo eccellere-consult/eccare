@@ -82,6 +82,9 @@ jobs:
       - name: Mood-card lines follow the elder's language
         run: node --experimental-strip-types --test lib/companion-lines.test.mjs
 
+      - name: Family plan dates (paying early keeps trial days)
+        run: node --experimental-strip-types --test lib/plan-period.test.mjs
+
       - name: Type check
         run: npm run typecheck
 

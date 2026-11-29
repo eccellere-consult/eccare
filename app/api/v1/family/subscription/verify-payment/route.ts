@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { paidPeriodEnd } from '@/lib/plan-period';
 import { z } from 'zod';
 import { prisma } from '@/lib/db';
 import { getAuthUser } from '@/lib/auth';
@@ -40,10 +41,8 @@ export async function POST(req: NextRequest) {
   if (!valid) return fail('INVALID_SIGNATURE', 'Payment verification failed.', 400);
 
   const price = await resolveFamilyPrice(subscription.billingCycle);
-  // Extends from whichever is later of now or an existing (not-yet-lapsed)
-  // period end — same stacking convention as the featured-ad renewal.
-  const base = subscription.currentPeriodEnd && subscription.currentPeriodEnd > new Date() ? subscription.currentPeriodEnd : new Date();
-  const currentPeriodEnd = new Date(base.getTime() + periodLengthMs(subscription.billingCycle));
+  // Paying early never costs days already owned: see paidPeriodEnd.
+  const currentPeriodEnd = paidPeriodEnd(new Date(), subscription, periodLengthMs(subscription.billingCycle));
 
   const updated = await prisma.familySubscription.update({
     where: { id: subscription.id },

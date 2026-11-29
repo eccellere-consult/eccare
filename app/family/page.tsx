@@ -48,7 +48,7 @@ export default async function FamilyDashboard() {
               Your free trial ends {subscription.trialEndsAt.toLocaleDateString()}.
             </p>
             <Button asChild size="sm" variant="outline">
-              <Link href="/family/payments">Manage billing</Link>
+              <Link href="/family/plan">Manage billing</Link>
             </Button>
           </CardContent>
         </Card>

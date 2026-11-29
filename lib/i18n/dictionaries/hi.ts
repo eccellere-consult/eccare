@@ -216,6 +216,7 @@ const hi: Record<TranslationKey, string> = {
   'elder.orders.noOrders': 'अभी तक कोई ऑर्डर नहीं है।',
   'elder.orders.status.pending': 'लंबित',
   'elder.orders.status.paid': 'भुगतान हो गया',
+  'elder.orders.status.waitingShop': 'दुकान की मंज़ूरी का इंतज़ार',
   'elder.orders.status.confirmed': 'पुष्टि हो गई',
   'elder.orders.status.delivered': 'डिलीवर हुआ',
   'elder.orders.status.closed': 'बंद',

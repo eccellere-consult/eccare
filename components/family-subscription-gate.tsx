@@ -115,7 +115,8 @@ function InAppPendingGate() {
   );
 }
 
-function WebSubscriptionGate() {
+/** The website's pay flow for the family plan: used by the expired-plan gate and by Plan & billing. */
+export function useFamilyPlanPay() {
   const router = useRouter();
   const [state, setState] = useState<SubscriptionState | null>(null);
   const [busy, setBusy] = useState<'monthly' | 'annual' | null>(null);
@@ -178,6 +179,12 @@ function WebSubscriptionGate() {
       setBusy(null);
     }
   }
+
+  return { state, busy, error, pay };
+}
+
+function WebSubscriptionGate() {
+  const { state, busy, error, pay } = useFamilyPlanPay();
 
   return (
     <div className="flex min-h-[60vh] items-center justify-center p-6">

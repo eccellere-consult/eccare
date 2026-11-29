@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { buildWaLink } from '@/lib/whatsapp';
+import { inviteMessage } from '@/lib/invite-message';
 
 /** An invite waits until the elder signs in and accepts, and EC cannot message them by itself. So the
  *  caregiver gets a ready WhatsApp message to send, and a way to take the invite back. */
@@ -13,7 +14,7 @@ export function PendingInviteActions({ inviteId, elderName, elderPhone }: { invi
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const message = `Namaste ${elderName}. I have invited you on EC so I can help look after your medicines and be there in an emergency. Please open https://eccare.in, sign in, and tap Accept on the home screen.`;
+  const message = inviteMessage(elderName);
 
   async function cancel() {
     setBusy(true);
