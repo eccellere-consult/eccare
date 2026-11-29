@@ -266,12 +266,12 @@ export default function ElderHealthPage() {
 
               return (
                 <div key={slot} className={`min-w-0 rounded-2xl border-2 p-4 ${style.card}`}>
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                     <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${style.iconWrap}`}>
                       <Icon className={`h-6 w-6 ${style.icon}`} />
                     </span>
-                    <div className="min-w-0 flex-1">
-                      <p className={`text-lg font-extrabold ${style.heading}`}>{t(SLOT_LABEL_KEY[slot])}</p>
+                    <div className="min-w-0 flex-1 basis-28">
+                      <p className={`break-words text-lg font-extrabold ${style.heading}`}>{t(SLOT_LABEL_KEY[slot])}</p>
                       <p className={`text-xs ${style.sub}`}>{SLOT_META[slot].range}</p>
                     </div>
                     <Badge variant="muted" className="shrink-0 bg-white/80 text-text">
@@ -281,11 +281,11 @@ export default function ElderHealthPage() {
 
                   <div className="mt-3 flex min-w-0 flex-col gap-2">
                     {items.map((r) => (
-                      <div key={r.id} className={`flex min-w-0 items-center gap-3 rounded-xl border bg-white/60 px-3 py-2 ${style.itemBorder}`}>
+                      <div key={r.id} className={`flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border bg-white/60 px-3 py-2 ${style.itemBorder}`}>
                         <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${r.status === 'taken' ? 'bg-success-50' : 'bg-white'}`}>
                           {r.status === 'taken' && <Check className="h-4 w-4 text-success-600" />}
                         </span>
-                        <div className="min-w-0 flex-1">
+                        <div className="min-w-0 flex-1 basis-36">
                           <p className="break-words font-semibold text-text">{r.medication.name} — {r.medication.dosage}</p>
                           {r.medication.instructions && (
                             <p className="break-words text-xs text-text-secondary">{r.medication.instructions}</p>

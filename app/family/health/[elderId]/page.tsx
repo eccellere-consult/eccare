@@ -471,17 +471,8 @@ export default function FamilyHealthPage({
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="flex flex-col gap-1">
-                    <Label htmlFor="frequency">How often</Label>
-                    <select
-                      id="frequency"
-                      value={medForm.frequency}
-                      onChange={(e) => setMedForm((f) => ({ ...f, frequency: e.target.value }))}
-                      className="h-11 w-full rounded-xl border border-border bg-surface px-4 text-base text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
-                    >
-                      {['Daily', 'Every other day', 'Weekly', 'Only when needed'].map((f) => (
-                        <option key={f}>{f}</option>
-                      ))}
-                    </select>
+                    <Label htmlFor="frequency">Frequency</Label>
+                    <Input id="frequency" value={medForm.frequency} onChange={(e) => setMedForm((f) => ({ ...f, frequency: e.target.value }))} placeholder="Daily" />
                   </div>
                   <div className="flex flex-col gap-1">
                     <Label>When to take it</Label>

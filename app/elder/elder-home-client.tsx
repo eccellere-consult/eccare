@@ -1,13 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Users, PackageCheck, ShoppingBag } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
+import { Users, PackageCheck, ShoppingBag, FileImage } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { CompanionCard } from '@/components/companion-card';
 import { EmergencyActions } from '@/components/emergency-actions';
+import { PrescriptionFileLink } from '@/components/prescription-file-link';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { t as translate, type TranslationKey } from '@/lib/i18n/dictionary';
 
@@ -15,6 +16,15 @@ interface Invite {
   id: string;
   relationship: string;
   caregiverUser: { name: string; phone: string | null };
+}
+
+interface PrescriptionRef {
+  id: string;
+  filePath: string;
+  doctorName: string | null;
+  fileName: string;
+  prescriptionDate: string | null;
+  createdAt: string;
 }
 
 interface DailyQuote {
@@ -31,6 +41,13 @@ export function ElderHomeClient({
   invites: Invite[];
   quote: DailyQuote | null;
 }) {
+  const [prescriptions, setPrescriptions] = useState<PrescriptionRef[]>([]);
+  useEffect(() => {
+    fetch('/api/v1/health/prescriptions', { credentials: 'include' })
+      .then((r) => r.json())
+      .then((j) => { if (j.success && j.data?.length) setPrescriptions(j.data.slice(0, 3)); })
+      .catch(() => {});
+  }, []);
   const router = useRouter();
   const [pendingInvites, setPendingInvites] = useState(invites);
   const lang = useLanguage();
@@ -141,6 +158,41 @@ export function ElderHomeClient({
         </Card>
       )}
 
+      {prescriptions.length > 0 && (
+        <Card className="mt-6">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <FileImage className="h-5 w-5 text-primary-600" />
+              {t('common.myPrescriptions')}
+            </CardTitle>
+            <CardDescription>{t('elder.home.prescriptionsSub')}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2">
+            {prescriptions.map((p) => (
+              <PrescriptionFileLink
+                key={p.id}
+                id={p.id}
+                filePath={p.filePath}
+                title={p.doctorName ?? p.fileName}
+                className="flex items-center justify-between gap-3 rounded-xl border border-border px-4 py-3 text-sm transition-colors hover:bg-primary-50"
+              >
+                <span className="font-semibold text-text">{p.doctorName ?? p.fileName}</span>
+                <span className="text-xs text-text-secondary">
+                  {p.prescriptionDate
+                    ? new Date(p.prescriptionDate).toLocaleDateString()
+                    : new Date(p.createdAt).toLocaleDateString()}
+                </span>
+              </PrescriptionFileLink>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="mt-6 text-center">
+        <Link href="/elder/profile" className="text-sm font-semibold text-text-secondary underline">
+          {t('elder.home.yourProfile')}
+        </Link>
+      </div>
     </div>
   );
 }

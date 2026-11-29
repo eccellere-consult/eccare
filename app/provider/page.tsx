@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Store, CalendarClock, Car, Scale, Home, Bike, UserCheck, ChevronRight, Package, PackageCheck, ShieldCheck, Clock, type LucideIcon } from 'lucide-react';
+import { Store, Inbox, CalendarClock, Car, Scale, Home, Bike, UserCheck, ChevronRight, Package, PackageCheck, ShieldCheck, Clock, type LucideIcon } from 'lucide-react';
 import { prisma } from '@/lib/db';
 import { getServerUser } from '@/lib/server-session';
 import { getFeatureSwitches } from '@/lib/feature-switches';
@@ -216,6 +216,20 @@ export default async function ProviderHomePage() {
           </div>
         </details>
       </div>
+
+      <Card className="mt-8 border-accent-100 bg-accent-50">
+        <CardContent className="flex items-start gap-4 pt-6">
+          <Inbox className="h-6 w-6 shrink-0 text-accent-600" />
+          <div>
+            <p className="font-bold text-text">Booking requests are coming</p>
+            <p className="mt-1 text-sm text-text-secondary">
+              Accepting and managing service requests from residents is not available yet. For now,
+              residents contact you directly using the phone number in their community&rsquo;s vendor
+              directory.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

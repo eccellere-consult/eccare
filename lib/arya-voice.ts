@@ -13,7 +13,7 @@
 // called synchronously from the tap handler that opens Arya; the same <audio>
 // element is then reused for every later utterance so it stays unlocked.
 
-import { speechLanguage } from './speech-languages';
+import { speechLanguage, speakingTimeLimitMs } from './speech-languages';
 
 export interface MouthShape {
   /** 0 closed → 1 fully open (jaw). */
@@ -150,11 +150,10 @@ class AryaVoice {
       // Watchdog: browsers sometimes never report that speech has ended (Chrome's speech
       // engine is known to drop the event, and headless/no-voice devices never fire it).
       // Without this, Arya would sit on "Speaking…" and never listen again.
-      const words = clean.split(/\s+/).length;
       const watchdog = setTimeout(() => {
         if (run !== this.runId) return;
         this.stop();
-      }, words * 520 + 3500);
+      }, speakingTimeLimitMs(clean));
       const clear = () => clearTimeout(watchdog);
 
       void (async () => {

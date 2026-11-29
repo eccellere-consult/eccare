@@ -52,3 +52,20 @@ export function replyLanguageInstruction(code?: string | null): string {
     'Keep everything else exactly as specified and in English: the JSON keys, "intent", "action", the keys inside "actionData", and ISO dates. People\'s names stay as given.',
   ].join(' ');
 }
+
+/**
+ * The longest Arya may take to say something before she is assumed to be stuck (some browsers never
+ * report that speech has ended). It must be generous: cutting her off is far worse than waiting.
+ *
+ * It used to count words only. English has many short words, so that worked; Malayalam, Tamil,
+ * Kannada and Telugu join words together, so the same sentence is half as many "words" but takes as
+ * long, or longer, to say. Her introduction in those languages was cut off partway through. The
+ * limit now also counts letters, and takes whichever is longer.
+ */
+export function speakingTimeLimitMs(text: string): number {
+  const clean = text.trim();
+  if (!clean) return 3500;
+  const words = clean.split(/\s+/).length;
+  const letters = Array.from(clean.replace(/\s+/g, '')).length;
+  return Math.max(words * 520, letters * 160) + 5000;
+}
