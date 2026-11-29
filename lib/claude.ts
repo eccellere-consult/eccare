@@ -1,7 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { SPEECH_LANGUAGES, respectfulName, respectInstruction } from '@/lib/speech-languages';
 import { firstNameFor } from '@/lib/arya-greeting';
-import { AI_CAPABILITIES, anthropicUsage, trackAiCall } from '@/lib/aiops';
+import { AI_CAPABILITIES, anthropicUsage, openAiUsage, trackAiCall } from '@/lib/aiops';
+import { groqClient, groqTextModel, isGroqConfigured } from '@/lib/groq';
 
 const EC_SYSTEM_PROMPT = `You are Arya, the caring voice of the EC app — a warm, composed Indian woman in her thirties who acts as a counsellor and guide for elderly people aged 65 and above.
 
@@ -143,19 +144,21 @@ export async function generateCompanionGreeting(facts: {
   // Even the plain greeting used when the assistant cannot be reached addresses the elder with respect.
   const fallback = `${greetingWord}, ${respectfulName(firstNameFor(facts.name) ?? facts.name, 'en')}!`;
 
+  // Built once, before either provider is tried, so Groq is asked exactly what Anthropic was.
+  const userMessage = [
+    `Elder's name: ${facts.name}`,
+    respectInstruction(facts.language),
+    `Time of day: ${facts.timeOfDay}`,
+    facts.note ? `Note to maybe mention: ${facts.note}` : null,
+    facts.language && facts.language !== 'en' && SPEECH_LANGUAGES[facts.language]
+      ? `Write the sentence in ${SPEECH_LANGUAGES[facts.language].name}, in ${SPEECH_LANGUAGES[facts.language].name} script, in simple everyday words. Keep the person's name as given.`
+      : null,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
   try {
     const anthropic = new Anthropic();
-    const userMessage = [
-      `Elder's name: ${facts.name}`,
-      respectInstruction(facts.language),
-      `Time of day: ${facts.timeOfDay}`,
-      facts.note ? `Note to maybe mention: ${facts.note}` : null,
-      facts.language && facts.language !== 'en' && SPEECH_LANGUAGES[facts.language]
-        ? `Write the sentence in ${SPEECH_LANGUAGES[facts.language].name}, in ${SPEECH_LANGUAGES[facts.language].name} script, in simple everyday words. Keep the person's name as given.`
-        : null,
-    ]
-      .filter(Boolean)
-      .join('\n');
 
     const message = await trackAiCall(
       { ...AI_CAPABILITIES.companionGreeting, provider: 'anthropic', model: 'claude-haiku-4-5', userId: facts.userId },
@@ -171,11 +174,22 @@ export async function generateCompanionGreeting(facts: {
 
     const textBlock = message.content.find((block) => block.type === 'text');
     const text = textBlock?.type === 'text' ? textBlock.text.trim() : '';
-    return text || fallback;
+    if (text) return text;
   } catch (err) {
     console.error('[voice] generateCompanionGreeting failed:', err);
-    return fallback;
   }
+
+  if (isGroqConfigured()) {
+    try {
+      const text = await askGroq(COMPANION_SYSTEM_PROMPT, userMessage, 160, { ...AI_CAPABILITIES.companionGreeting, userId: facts.userId });
+      // One plain sentence is expected; anything long or wrapped in quotes or braces is not it.
+      const clean = text.replace(/^["'“]+|["'”]+$/g, '').trim();
+      if (clean && clean.length <= 240 && !clean.includes('{')) return clean;
+    } catch (err) {
+      console.error('[voice] generateCompanionGreeting via Groq failed:', err);
+    }
+  }
+  return fallback;
 }
 
 export async function processVoiceInput(
@@ -224,10 +238,50 @@ export async function processVoiceInput(
     return JSON.parse(jsonMatch[0]);
   } catch (err) {
     console.error('[voice] processVoiceInput failed:', err);
-    return {
-      intent: 'unknown',
-      response: "I'm sorry, I didn't understand that. Could you try again?",
-      action: 'none',
-    };
   }
+
+  // Anthropic could not answer (no key, out of credit, a network fault, or not valid JSON). If Groq is
+  // set up, ask it the same question with the same instructions before giving up.
+  if (isGroqConfigured()) {
+    try {
+      const text = await askGroq(systemPrompt, transcript, 400, { ...AI_CAPABILITIES.voiceCommand, userId });
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error(`No JSON object found in Groq's response: ${text.slice(0, 200)}`);
+      const parsed = JSON.parse(jsonMatch[0]) as VoiceResult;
+      if (typeof parsed.response === 'string' && typeof parsed.action === 'string') return parsed;
+      throw new Error('Groq answered without a response or an action.');
+    } catch (err) {
+      console.error('[voice] processVoiceInput via Groq failed:', err);
+    }
+  }
+
+  return {
+    intent: 'unknown',
+    response: "I'm sorry, I didn't understand that. Could you try again?",
+    action: 'none',
+  };
+}
+
+/** One question to Groq's text model, reported to the AI Control Tower with technical facts only. */
+async function askGroq(
+  system: string,
+  user: string,
+  maxTokens: number,
+  capability: { capability: string; module: string; userId?: string | number },
+): Promise<string> {
+  const model = groqTextModel();
+  const response = await trackAiCall(
+    { ...capability, provider: 'groq', model },
+    () =>
+      groqClient().chat.completions.create({
+        model,
+        max_tokens: maxTokens,
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: user },
+        ],
+      }),
+    openAiUsage,
+  );
+  return response.choices[0]?.message?.content?.trim() ?? '';
 }
