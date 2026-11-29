@@ -259,11 +259,12 @@ export function AppShell({ role, userName, providerCategory, needsDateOfBirth, f
   const logOutLabel = lang ? t('nav.logOut') : 'Log out';
 
   // The phone's bottom bar: a few labelled places, then "More" for everything else. An elder's bar
-  // also carries the red Help button, so help is one tap away on every screen.
+  // is Home, Contacts, Health, Community and More. The red Help button is not in the bar: it sits
+  // at the top of every elder screen, so help is still one tap away and the bar keeps Community.
   const [helpOpen, setHelpOpen] = useState(false);
-  const barRoom = role === 'elder' ? 3 : 4;
+  const barRoom = role === 'elder' ? 5 : 4;
   const needsMore = navItems.length > barRoom;
-  const barItems = needsMore ? navItems.slice(0, barRoom - (role === 'elder' ? 0 : 1)) : navItems;
+  const barItems = needsMore ? navItems.slice(0, barRoom - 1) : navItems;
   const moreLabel = lang ? t('nav.more') : 'More';
   const helpLabel = lang ? t('nav.help') : 'Help';
 
@@ -361,11 +362,22 @@ export function AppShell({ role, userName, providerCategory, needsDateOfBirth, f
 
       {/* Mobile top bar */}
       <header className="flex h-16 items-center justify-between border-b border-border bg-surface px-4 md:hidden">
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <span className="text-xl font-black text-primary-600">EC</span>
-          <span className="text-sm font-semibold text-text-secondary">{displayPortalLabel}</span>
+          {/* On a phone an elder's top bar gives this room to the Help button. */}
+          <span className={cn('text-sm font-semibold text-text-secondary', role === 'elder' && 'hidden sm:inline')}>{displayPortalLabel}</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
+          {role === 'elder' && (
+            <button
+              type="button"
+              onClick={() => setHelpOpen(true)}
+              className="flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-danger-600 px-4 text-base font-bold text-white"
+            >
+              <AlertTriangle className="h-5 w-5 shrink-0" />
+              {helpLabel}
+            </button>
+          )}
           <LanguageToggle compact />
           {!needsMore && (
             <button
@@ -448,7 +460,7 @@ export function AppShell({ role, userName, providerCategory, needsDateOfBirth, f
       {/* Mobile bottom nav */}
       <nav
         className="fixed inset-x-0 bottom-0 z-40 grid items-stretch gap-1 border-t border-border bg-surface px-1 py-2 md:hidden"
-        style={{ gridTemplateColumns: `repeat(${barItems.length + (role === 'elder' ? 1 : 0) + (needsMore ? 1 : 0)}, minmax(0, 1fr))` }}
+        style={{ gridTemplateColumns: `repeat(${barItems.length + (needsMore ? 1 : 0)}, minmax(0, 1fr))` }}
       >
         {barItems.map((item) => {
           const active = isActive(item.href);
@@ -466,16 +478,6 @@ export function AppShell({ role, userName, providerCategory, needsDateOfBirth, f
             </Link>
           );
         })}
-        {role === 'elder' && (
-          <button
-            type="button"
-            onClick={() => setHelpOpen(true)}
-            className="flex min-w-0 flex-col items-center gap-1 rounded-xl bg-danger-600 px-0.5 py-2 font-bold text-white pointer-coarse:py-3"
-          >
-            <AlertTriangle className="h-6 w-6" />
-            <FitLabel>{helpLabel}</FitLabel>
-          </button>
-        )}
         {needsMore && (
           <button
             type="button"
