@@ -213,7 +213,7 @@ export function PeopleList({
                   <a
                     href={`tel:${p.phone}`}
                     aria-label={`${t('common.call')} ${p.name}`}
-                    className="flex h-14 min-w-0 flex-1 basis-full items-center justify-center gap-2 rounded-xl bg-primary-600 px-5 text-lg font-bold text-white hover:bg-primary-900 sm:flex-none sm:basis-auto"
+                    className="flex h-14 min-w-0 flex-1 basis-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary-600 px-5 text-lg font-bold text-white hover:bg-primary-900 sm:flex-none sm:basis-auto"
                   >
                     <Phone className="h-6 w-6 shrink-0" />
                     {t('common.call')}
