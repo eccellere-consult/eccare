@@ -50,18 +50,18 @@ export function PhotoUploadButtons({
   }
 
   const buttonClass =
-    'flex cursor-pointer items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-xs font-semibold text-text hover:bg-primary-50';
+    'flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold text-text hover:bg-primary-50';
 
   return (
     <div className="flex flex-wrap gap-2">
       {webcam ? (
         <button type="button" className={buttonClass} disabled={disabled} onClick={() => setCamOpen(true)}>
-          <Camera className="h-3.5 w-3.5" />
+          <Camera className="h-5 w-5" />
           {busyLabel ?? 'Take photo'}
         </button>
       ) : (
         <label htmlFor={`${idPrefix}-camera`} className={buttonClass}>
-          <Camera className="h-3.5 w-3.5" />
+          <Camera className="h-5 w-5" />
           {busyLabel ?? 'Take photo'}
           <input
             id={`${idPrefix}-camera`}
@@ -75,7 +75,7 @@ export function PhotoUploadButtons({
         </label>
       )}
       <label htmlFor={`${idPrefix}-upload`} className={buttonClass}>
-        <Upload className="h-3.5 w-3.5" />
+        <Upload className="h-5 w-5" />
         {busyLabel ?? 'Upload'}
         <input
           ref={uploadInput}

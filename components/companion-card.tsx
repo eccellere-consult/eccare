@@ -92,16 +92,16 @@ export function CompanionCard() {
               </p>
             ) : (
               <div className="mt-3">
-                <p className="text-sm font-semibold text-accent-900">How are you feeling today?</p>
+                <p className="text-base font-semibold text-accent-900">How are you feeling today?</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {MOOD_OPTIONS.map((m) => (
                     <button
                       key={m.value}
                       onClick={() => logMood(m.value)}
                       disabled={loggingMood}
-                      className="flex items-center gap-1.5 rounded-full border border-accent-100 bg-surface px-3 py-2 text-sm font-semibold text-accent-900 shadow-sm transition-transform hover:scale-105 disabled:opacity-60"
+                      className="flex min-h-12 items-center gap-2 rounded-full border border-accent-100 bg-surface px-4 py-2 text-base font-semibold text-accent-900 shadow-sm transition-transform hover:scale-105 disabled:opacity-60"
                     >
-                      <span className="text-base">{m.emoji}</span> {m.label}
+                      <span className="text-xl">{m.emoji}</span> {m.label}
                     </button>
                   ))}
                 </div>
@@ -117,11 +117,11 @@ export function CompanionCard() {
                     ) : (
                       <Phone className="h-4 w-4 shrink-0 text-primary-600" />
                     )}
-                    <p className="min-w-0 flex-1 text-sm text-text">{s.message}</p>
+                    <p className="min-w-0 flex-1 text-base text-text">{s.message}</p>
                     {s.type === 'call' && (
                       <a
                         href={`tel:${s.phone}`}
-                        className="shrink-0 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-bold text-white"
+                        className="flex min-h-11 shrink-0 items-center rounded-lg bg-primary-600 px-4 text-base font-bold text-white"
                       >
                         Call
                       </a>
@@ -129,9 +129,9 @@ export function CompanionCard() {
                     <button
                       onClick={() => setDismissedTypes((d) => [...d, s.type])}
                       aria-label="Dismiss"
-                      className="shrink-0 text-text-secondary hover:text-text"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-secondary hover:bg-primary-50 hover:text-text"
                     >
-                      <X className="h-4 w-4" />
+                      <X className="h-5 w-5" />
                     </button>
                   </div>
                 ))}

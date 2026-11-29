@@ -23,6 +23,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { HealthEssentials } from '@/components/health-essentials';
 import { PrescriptionUploadSection } from '@/components/prescription-upload-section';
+import { MedicineTimeChips } from '@/components/medicine-time-chips';
 import { PrescriptionFileLink } from '@/components/prescription-file-link';
 import { healthApi, useHealthData } from '@/lib/health-client';
 
@@ -188,7 +189,7 @@ export default function FamilyHealthPage({
         name: medForm.name,
         dosage: medForm.dosage,
         frequency: medForm.frequency,
-        timeSlots: medForm.timeSlots.split(',').map((s) => s.trim()),
+        timeSlots: medForm.timeSlots.split(',').map((s) => s.trim()).filter(Boolean),
         instructions: medForm.instructions || undefined,
         prescribingDoctor: medForm.prescribingDoctor || undefined,
       });
@@ -445,7 +446,7 @@ export default function FamilyHealthPage({
       <section className="mt-8">
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-lg font-bold text-text">
-            <Pill className="h-5 w-5 text-primary-600" /> Medications
+            <Pill className="h-5 w-5 text-primary-600" /> Medicines
           </h2>
           {canManage ? (
             <Button onClick={() => setActiveForm(activeForm === 'medications' ? null : 'medications')}>
@@ -470,12 +471,21 @@ export default function FamilyHealthPage({
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="flex flex-col gap-1">
-                    <Label htmlFor="frequency">Frequency</Label>
-                    <Input id="frequency" value={medForm.frequency} onChange={(e) => setMedForm((f) => ({ ...f, frequency: e.target.value }))} placeholder="Daily" />
+                    <Label htmlFor="frequency">How often</Label>
+                    <select
+                      id="frequency"
+                      value={medForm.frequency}
+                      onChange={(e) => setMedForm((f) => ({ ...f, frequency: e.target.value }))}
+                      className="h-11 w-full rounded-xl border border-border bg-surface px-4 text-base text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
+                    >
+                      {['Daily', 'Every other day', 'Weekly', 'Only when needed'].map((f) => (
+                        <option key={f}>{f}</option>
+                      ))}
+                    </select>
                   </div>
                   <div className="flex flex-col gap-1">
-                    <Label htmlFor="timeSlots">Times (comma-separated, 24h)</Label>
-                    <Input id="timeSlots" value={medForm.timeSlots} onChange={(e) => setMedForm((f) => ({ ...f, timeSlots: e.target.value }))} placeholder="08:00, 20:00" />
+                    <Label>When to take it</Label>
+                    <MedicineTimeChips id="timeSlots" value={medForm.timeSlots} onChange={(v) => setMedForm((f) => ({ ...f, timeSlots: v }))} />
                   </div>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -489,8 +499,8 @@ export default function FamilyHealthPage({
                   </div>
                 </div>
                 {formError && activeForm === 'medications' && <p className="text-sm text-danger-600">{formError}</p>}
-                <Button type="submit" disabled={busy || !medForm.name || !medForm.dosage}>
-                  {busy ? 'Adding…' : 'Add medication'}
+                <Button type="submit" disabled={busy || !medForm.name || !medForm.dosage || !medForm.timeSlots.trim()}>
+                  {busy ? 'Adding…' : 'Add medicine'}
                 </Button>
               </form>
             </CardContent>
@@ -526,7 +536,7 @@ export default function FamilyHealthPage({
                       </div>
                       <div className="flex flex-col gap-1">
                         <Label htmlFor={`edit-times-${m.id}`}>Times (comma-separated, 24h)</Label>
-                        <Input id={`edit-times-${m.id}`} value={editMedForm.timeSlots} onChange={(e) => setEditMedForm((f) => ({ ...f, timeSlots: e.target.value }))} placeholder="08:00, 20:00" />
+                        <MedicineTimeChips id={`edit-times-${m.id}`} value={editMedForm.timeSlots} onChange={(v) => setEditMedForm((f) => ({ ...f, timeSlots: v }))} />
                       </div>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
