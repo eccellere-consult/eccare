@@ -117,28 +117,35 @@ export function CompanionCard() {
             {visibleSuggestions.length > 0 && (
               <div className="mt-4 flex flex-col gap-2">
                 {visibleSuggestions.map((s) => (
-                  <div key={s.type} className="flex items-center gap-2 rounded-xl bg-surface px-3 py-2.5">
-                    {s.type === 'appointment' ? (
-                      <CalendarDays className="h-4 w-4 shrink-0 text-primary-600" />
-                    ) : (
-                      <Phone className="h-4 w-4 shrink-0 text-primary-600" />
-                    )}
-                    <p className="min-w-0 flex-1 text-base text-text">{s.message}</p>
-                    {s.type === 'call' && (
-                      <a
-                        href={`tel:${s.phone}`}
-                        className="flex min-h-11 shrink-0 items-center rounded-lg bg-primary-600 px-4 text-base font-bold text-white"
+                  // The words get the full width; the buttons sit on their own line below. Side by side,
+                  // a wider Call label (it differs by language) squeezed the sentence into a sliver.
+                  <div key={s.type} className="flex flex-col gap-2 rounded-xl bg-surface px-3 py-2.5">
+                    <p className="flex items-start gap-2 text-base text-text">
+                      {s.type === 'appointment' ? (
+                        <CalendarDays className="mt-1 h-4 w-4 shrink-0 text-primary-600" />
+                      ) : (
+                        <Phone className="mt-1 h-4 w-4 shrink-0 text-primary-600" />
+                      )}
+                      <span className="min-w-0 flex-1">{s.message}</span>
+                    </p>
+                    <div className="flex items-center gap-2">
+                      {s.type === 'call' && (
+                        <a
+                          href={`tel:${s.phone}`}
+                          className="flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-primary-600 px-4 text-base font-bold text-white"
+                        >
+                          <Phone className="h-5 w-5 shrink-0" />
+                          {t('common.call')}
+                        </a>
+                      )}
+                      <button
+                        onClick={() => setDismissedTypes((d) => [...d, s.type])}
+                        aria-label={t('elder.help.close')}
+                        className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-secondary hover:bg-primary-50 hover:text-text"
                       >
-                        {t('common.call')}
-                      </a>
-                    )}
-                    <button
-                      onClick={() => setDismissedTypes((d) => [...d, s.type])}
-                      aria-label={t('elder.help.close')}
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-secondary hover:bg-primary-50 hover:text-text"
-                    >
-                      <X className="h-5 w-5" />
-                    </button>
+                        <X className="h-5 w-5" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>

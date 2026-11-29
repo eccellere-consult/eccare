@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { Bell, Check, Clock, Pill, X } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { t as translate, type TranslationKey } from '@/lib/i18n/dictionary';
@@ -24,6 +25,27 @@ export function ReminderStack() {
   const medicines = useMedicineReminders();
   const voice = useVoiceReminders();
 
+  // The card floats over the bottom of the page. So that nothing under it is ever out of reach (the
+  // last button on a screen could not be scrolled clear of it), the card tells the page how tall it
+  // is, and the page leaves that much empty room at its end (--reminder-space, used in app-shell).
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = document.documentElement;
+    const el = box.current;
+    if (!el) {
+      root.style.removeProperty('--reminder-space');
+      return;
+    }
+    const tell = () => root.style.setProperty('--reminder-space', `${Math.ceil(el.getBoundingClientRect().height)}px`);
+    tell();
+    const watch = new ResizeObserver(tell);
+    watch.observe(el);
+    return () => {
+      watch.disconnect();
+      root.style.removeProperty('--reminder-space');
+    };
+  });
+
   const total = medicines.queue.length + voice.queue.length;
   const medicine = medicines.queue[0];
   const other = medicine ? undefined : voice.queue[0];
@@ -32,12 +54,12 @@ export function ReminderStack() {
 
   if (total === 0 && !notice) return null;
 
-  const big = 'flex min-h-14 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-lg font-bold disabled:opacity-60';
+  const big = 'flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-lg font-bold disabled:opacity-60';
   const close = 'flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-text-secondary hover:bg-primary-50 hover:text-text';
 
   return (
     // bottom-20 on a phone clears the fixed bottom bar; the card never reaches the top of the screen.
-    <div className="fixed inset-x-0 bottom-20 z-50 flex flex-col items-center gap-2 p-3 md:bottom-4" aria-live="polite">
+    <div ref={box} className="fixed inset-x-0 bottom-20 z-50 flex flex-col items-center gap-2 p-3 md:bottom-4" aria-live="polite">
       {notice && (
         <p role="status" className="w-full max-w-md rounded-xl border border-accent-100 bg-accent-50 px-4 py-2 text-base font-semibold text-accent-900 shadow-lg">
           {notice}
@@ -45,9 +67,12 @@ export function ReminderStack() {
       )}
 
       {(medicine || other) && (
-        <div className={`flex w-full max-w-md flex-col gap-2 rounded-2xl border-2 bg-surface px-4 py-3 shadow-xl ${medicine ? 'border-danger-600' : 'border-accent-600'}`}>
+        <div className={`flex w-full max-w-md flex-col gap-1.5 rounded-2xl border-2 bg-surface px-4 py-2.5 shadow-xl ${medicine ? 'border-danger-600' : 'border-accent-600'}`}>
           {total > 1 && (
-            <p className="text-sm font-bold text-text-secondary">{t('reminder.count').replace('{n}', '1').replace('{total}', String(total))}</p>
+            <p className="flex flex-wrap justify-between gap-x-3 text-sm font-bold text-text-secondary">
+              <span>{t('reminder.count').replace('{n}', '1').replace('{total}', String(total))}</span>
+              <span className="text-primary-600">{t(total === 2 ? 'reminder.oneMore' : 'reminder.more').replace('{n}', String(total - 1))}</span>
+            </p>
           )}
 
           {medicine && (
@@ -57,7 +82,7 @@ export function ReminderStack() {
                   <Pill className="h-5 w-5 text-danger-600" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-lg font-bold text-text">
+                  <p className="text-lg font-bold leading-snug text-text">
                     {medicine.medication.name} — {medicine.medication.dosage}
                   </p>
                   {medicine.medication.instructions && <p className="text-sm text-text-secondary">{medicine.medication.instructions}</p>}
@@ -91,11 +116,6 @@ export function ReminderStack() {
             </>
           )}
 
-          {total > 1 && (
-            <p className="text-center text-base font-semibold text-primary-600">
-              {t(total === 2 ? 'reminder.oneMore' : 'reminder.more').replace('{n}', String(total - 1))}
-            </p>
-          )}
         </div>
       )}
     </div>

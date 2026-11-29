@@ -78,7 +78,7 @@ export function PrescriptionFileLink({
           onClick={() => setOpen(false)}
         >
           <div className="flex items-center justify-between gap-3 px-4 py-3" onClick={(e) => e.stopPropagation()}>
-            <p className="min-w-0 truncate text-base font-bold text-white">{title ?? 'Prescription'}</p>
+            <p className="min-w-0 break-words text-base font-bold text-white">{title ?? 'Prescription'}</p>
             <button
               type="button"
               onClick={() => setOpen(false)}

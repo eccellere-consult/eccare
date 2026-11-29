@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Users, Building2, ShoppingBag } from 'lucide-react';
+import { Users, PackageCheck, ShoppingBag } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { CompanionCard } from '@/components/companion-card';
@@ -109,11 +109,11 @@ export function ElderHomeClient({
         </Link>
       </div>
 
-      {/* Two big doors to everything else. The rest of the menu is under "More". */}
+      {/* Two big doors: Services and the elder's orders. Community is in the bottom menu. */}
       <div className="mt-4 grid grid-cols-2 gap-4">
         {([
-          ['/community', Building2, 'nav.community'],
           ['/services', ShoppingBag, 'nav.services'],
+          ['/elder/orders', PackageCheck, 'nav.orders'],
         ] as const).map(([href, Icon, key]) => (
           <Link key={href} href={href}>
             <Card className="h-full transition-shadow hover:shadow-md">

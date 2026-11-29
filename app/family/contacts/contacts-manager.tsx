@@ -175,14 +175,15 @@ export function ContactsManager({
         ) : (
           contacts.map((contact) => (
             <Card key={contact.id}>
-              <CardContent className="flex items-center gap-4 py-4">
-                <a href={`tel:${contact.phone}`} className="flex min-w-0 flex-1 items-center gap-4">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-50 font-bold text-primary-900">
+              <CardContent className="flex items-center gap-2 py-4 sm:gap-4">
+                <a href={`tel:${contact.phone}`} className="flex min-w-0 flex-1 items-center gap-3">
+                  {/* The initial is decoration; on a narrow phone its space goes to the name. */}
+                  <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-50 font-bold text-primary-900 sm:flex">
                     {contact.name.charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="truncate font-semibold text-text">{contact.name}</p>
+                      <p className="break-words font-semibold text-text">{contact.name}</p>
                       {contact.priorityLevel && (
                         <Badge variant="success">
                           <ShieldCheck className="mr-1 h-3 w-3" />
@@ -190,7 +191,7 @@ export function ContactsManager({
                         </Badge>
                       )}
                     </div>
-                    <p className="truncate text-sm text-text-secondary">{contact.relationship} &middot; {contact.phone}</p>
+                    <p className="break-words text-sm text-text-secondary">{contact.relationship} &middot; {contact.phone}</p>
                   </div>
                 </a>
                 <a

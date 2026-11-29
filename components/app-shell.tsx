@@ -48,6 +48,7 @@ import { VoiceAssistant } from '@/components/voice-assistant';
 import { ReminderStack } from '@/components/reminder-stack';
 import { SosAlertBanner } from '@/components/sos-alert-banner';
 import { HelpCountdown } from '@/components/sos/help-countdown';
+import { FitLabel } from '@/components/fit-label';
 import { ALL_OFF, type FeatureSwitches } from '@/lib/feature-switches-shared';
 
 export type PortalRole = 'elder' | 'family' | 'admin' | 'provider';
@@ -258,11 +259,12 @@ export function AppShell({ role, userName, providerCategory, needsDateOfBirth, f
   const logOutLabel = lang ? t('nav.logOut') : 'Log out';
 
   // The phone's bottom bar: a few labelled places, then "More" for everything else. An elder's bar
-  // also carries the red Help button, so help is one tap away on every screen.
+  // is Home, Contacts, Health, Community and More. The red Help button is not in the bar: it sits
+  // at the top of every elder screen, so help is still one tap away and the bar keeps Community.
   const [helpOpen, setHelpOpen] = useState(false);
-  const barRoom = role === 'elder' ? 3 : 4;
+  const barRoom = role === 'elder' ? 5 : 4;
   const needsMore = navItems.length > barRoom;
-  const barItems = needsMore ? navItems.slice(0, barRoom - (role === 'elder' ? 0 : 1)) : navItems;
+  const barItems = needsMore ? navItems.slice(0, barRoom - 1) : navItems;
   const moreLabel = lang ? t('nav.more') : 'More';
   const helpLabel = lang ? t('nav.help') : 'Help';
 
@@ -360,11 +362,22 @@ export function AppShell({ role, userName, providerCategory, needsDateOfBirth, f
 
       {/* Mobile top bar */}
       <header className="flex h-16 items-center justify-between border-b border-border bg-surface px-4 md:hidden">
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <span className="text-xl font-black text-primary-600">EC</span>
-          <span className="text-sm font-semibold text-text-secondary">{displayPortalLabel}</span>
+          {/* On a phone an elder's top bar gives this room to the Help button. */}
+          <span className={cn('text-sm font-semibold text-text-secondary', role === 'elder' && 'hidden sm:inline')}>{displayPortalLabel}</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
+          {role === 'elder' && (
+            <button
+              type="button"
+              onClick={() => setHelpOpen(true)}
+              className="flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-danger-600 px-4 text-base font-bold text-white"
+            >
+              <AlertTriangle className="h-5 w-5 shrink-0" />
+              {helpLabel}
+            </button>
+          )}
           <LanguageToggle compact />
           {!needsMore && (
             <button
@@ -441,11 +454,17 @@ export function AppShell({ role, userName, providerCategory, needsDateOfBirth, f
             <Link href="/terms" className="hover:text-primary-600 hover:underline">Terms &amp; Conditions</Link>
             <Link href="/privacy" className="hover:text-primary-600 hover:underline">Privacy Policy</Link>
           </footer>
+          {/* Room at the very end of an elder's page, so its last button can always be scrolled clear
+              of Arya's floating button and of a reminder card when one is showing. */}
+          {role === 'elder' && <div aria-hidden style={{ height: 'calc(6rem + var(--reminder-space, 0px))' }} />}
         </div>
       </main>
 
       {/* Mobile bottom nav */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-border bg-surface py-2 md:hidden">
+      <nav
+        className="fixed inset-x-0 bottom-0 z-40 grid items-stretch gap-1 border-t border-border bg-surface px-1 py-2 md:hidden"
+        style={{ gridTemplateColumns: `repeat(${barItems.length + (needsMore ? 1 : 0)}, minmax(0, 1fr))` }}
+      >
         {barItems.map((item) => {
           const active = isActive(item.href);
           return (
@@ -453,37 +472,27 @@ export function AppShell({ role, userName, providerCategory, needsDateOfBirth, f
               key={item.href}
               href={item.href}
               className={cn(
-                'flex min-w-14 flex-col items-center gap-1 rounded-xl px-2 py-2 text-xs font-semibold pointer-coarse:py-3',
+                'flex min-w-0 flex-col items-center gap-1 rounded-xl px-0.5 py-2 font-semibold pointer-coarse:py-3',
                 active ? 'text-primary-600' : 'text-text-secondary',
               )}
             >
               <span className="relative"><item.icon className="h-6 w-6" />{waitingBadge(item.href)}</span>
-              {item.labelKey && lang ? t(item.labelKey) : item.label}
+              <FitLabel>{item.labelKey && lang ? t(item.labelKey) : item.label}</FitLabel>
             </Link>
           );
         })}
-        {role === 'elder' && (
-          <button
-            type="button"
-            onClick={() => setHelpOpen(true)}
-            className="flex min-w-16 flex-col items-center gap-1 rounded-xl bg-danger-600 px-3 py-2 text-xs font-bold text-white pointer-coarse:py-3"
-          >
-            <AlertTriangle className="h-6 w-6" />
-            {helpLabel}
-          </button>
-        )}
         {needsMore && (
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-label="Open menu"
             className={cn(
-              'flex min-w-14 flex-col items-center gap-1 rounded-xl px-2 py-2 text-xs font-semibold pointer-coarse:py-3',
+              'flex min-w-0 flex-col items-center gap-1 rounded-xl px-0.5 py-2 font-semibold pointer-coarse:py-3',
               barItems.some((i) => isActive(i.href)) ? 'text-text-secondary' : 'text-primary-600',
             )}
           >
             <Menu className="h-6 w-6" />
-            {moreLabel}
+            <FitLabel>{moreLabel}</FitLabel>
           </button>
         )}
       </nav>

@@ -195,7 +195,7 @@ export function PeopleList({
           return (
             <Card key={p.key}>
               <CardContent className="flex flex-col gap-3 py-4">
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                   <button
                     type="button"
                     disabled={busy}
@@ -206,16 +206,16 @@ export function PeopleList({
                   >
                     <Star className={`h-8 w-8 ${starred ? 'fill-accent-600 text-accent-600' : 'text-border'}`} />
                   </button>
-                  <button type="button" onClick={() => setOpenKey(openKey === p.key ? null : p.key)} className="min-w-0 flex-1 text-left">
-                    <span className="block text-lg font-bold leading-tight text-text">{p.name}</span>
-                    <span className="block text-sm text-text-secondary">{p.label}</span>
+                  <button type="button" onClick={() => setOpenKey(openKey === p.key ? null : p.key)} className="min-w-0 flex-1 basis-40 text-left">
+                    <span className="block break-words text-lg font-bold leading-snug text-text">{p.name}</span>
+                    <span className="block break-words text-base text-text-secondary">{p.label}</span>
                   </button>
                   <a
                     href={`tel:${p.phone}`}
                     aria-label={`${t('common.call')} ${p.name}`}
-                    className="flex h-14 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary-600 px-5 text-lg font-bold text-white hover:bg-primary-900"
+                    className="flex h-14 min-w-0 flex-1 basis-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary-600 px-5 text-lg font-bold text-white hover:bg-primary-900 sm:flex-none sm:basis-auto"
                   >
-                    <Phone className="h-6 w-6" />
+                    <Phone className="h-6 w-6 shrink-0" />
                     {t('common.call')}
                   </a>
                 </div>

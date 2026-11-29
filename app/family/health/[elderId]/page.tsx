@@ -823,7 +823,7 @@ export default function FamilyHealthPage({
         ) : (
           <div className="mt-3 flex flex-col gap-3">
             {food.data?.map((f) => (
-              <div key={f.id} className="flex items-center gap-3 rounded-xl border border-border px-4 py-3 text-sm">
+              <div key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-border px-4 py-3 text-sm">
                 <Badge variant={f.status === 'fulfilled' ? 'success' : f.status === 'cancelled' ? 'muted' : 'accent'}>
                   {f.status}
                 </Badge>

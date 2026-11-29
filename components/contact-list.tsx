@@ -161,7 +161,7 @@ export function ContactList({ elderUserId, refreshKey }: { elderUserId: string; 
             <CardContent className="flex items-center gap-4 py-4">
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-1.5 font-bold text-text">
-                  <span className="truncate">{c.name}</span>
+                  <span className="break-words">{c.name}</span>
                   {(c.sharedListingId || c.shareWithNeighbours) && (
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-success-600" aria-label="Shared with community" />
                   )}

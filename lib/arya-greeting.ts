@@ -2,6 +2,8 @@
 // review and tune. English plus the five other app languages; a native speaker should review the
 // non-English wording.
 
+import { respectfulName } from './speech-languages.ts';
+
 const HONORIFICS = /^(mr|mrs|ms|miss|dr|shri|shree|smt|sri|prof|late)\.?$/i;
 
 /** "Dr. ramesh kumar" → "Ramesh". Arya addresses elders by first name + "ji". */
@@ -20,22 +22,23 @@ export function istPartOfDay(now: Date = new Date()): 'morning' | 'afternoon' | 
   return hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
 }
 
-/** Arya's opening words in each app language. `{name}` is the elder's first name; the greeting
- *  drops it when the name is not known. Kept short: these are spoken aloud. */
+/** Arya's opening words in each app language. `{name}` is the elder's first name already joined to
+ *  the respectful word of that language (respectfulName: "Devaki ji", "Devaki గారూ"), so no line
+ *  here can address an elder by a bare name. The greeting drops the name when it is not known. Kept short: these are spoken aloud. */
 const WORDS: Record<string, { hello: string; helloName: string; intro: string; back: string; backName: string }> = {
   hi: {
     hello: 'नमस्ते।',
-    helloName: 'नमस्ते, {name} जी।',
+    helloName: 'नमस्ते, {name}।',
     intro: 'मैं आर्या हूँ, ईसी में आपकी देखभाल साथी। मैं आपको परिवार से जुड़े रहने, सेहत का ध्यान रखने और ऐप चलाने में मदद करूँगी। बताइए, मैं आपकी क्या मदद करूँ?',
     back: 'मैं सुन रही हूँ। बताइए, मैं क्या मदद करूँ?',
-    backName: 'मैं सुन रही हूँ, {name} जी। बताइए, मैं क्या मदद करूँ?',
+    backName: 'मैं सुन रही हूँ, {name}। बताइए, मैं क्या मदद करूँ?',
   },
   kn: {
     hello: 'ನಮಸ್ಕಾರ.',
-    helloName: 'ನಮಸ್ಕಾರ, {name} ಅವರೇ.',
+    helloName: 'ನಮಸ್ಕಾರ, {name}.',
     intro: 'ನಾನು ಆರ್ಯ, ಇಸಿಯಲ್ಲಿ ನಿಮ್ಮ ಆರೈಕೆ ಸಂಗಾತಿ. ನಿಮ್ಮ ಕುಟುಂಬದೊಂದಿಗೆ ಸಂಪರ್ಕದಲ್ಲಿರಲು, ಆರೋಗ್ಯ ನೋಡಿಕೊಳ್ಳಲು ಮತ್ತು ಆ್ಯಪ್ ಬಳಸಲು ನಾನು ಸಹಾಯ ಮಾಡುತ್ತೇನೆ. ಹೇಳಿ, ನಾನು ಏನು ಸಹಾಯ ಮಾಡಲಿ?',
     back: 'ನಾನು ಕೇಳುತ್ತಿದ್ದೇನೆ. ಹೇಳಿ, ಏನು ಸಹಾಯ ಬೇಕು?',
-    backName: 'ನಾನು ಕೇಳುತ್ತಿದ್ದೇನೆ, {name} ಅವರೇ. ಹೇಳಿ, ಏನು ಸಹಾಯ ಬೇಕು?',
+    backName: 'ನಾನು ಕೇಳುತ್ತಿದ್ದೇನೆ, {name}. ಹೇಳಿ, ಏನು ಸಹಾಯ ಬೇಕು?',
   },
   ml: {
     hello: 'നമസ്കാരം.',
@@ -53,10 +56,10 @@ const WORDS: Record<string, { hello: string; helloName: string; intro: string; b
   },
   te: {
     hello: 'నమస్కారం.',
-    helloName: 'నమస్కారం, {name} గారూ.',
+    helloName: 'నమస్కారం, {name}.',
     intro: 'నేను ఆర్య, ఈసీలో మీ సంరక్షణ తోడు. కుటుంబంతో దగ్గరగా ఉండటానికి, ఆరోగ్యం చూసుకోవడానికి, యాప్ వాడటానికి నేను సహాయం చేస్తాను. చెప్పండి, నేను ఏం సహాయం చేయాలి?',
     back: 'నేను వింటున్నాను. చెప్పండి, ఏం సహాయం కావాలి?',
-    backName: 'నేను వింటున్నాను, {name} గారూ. చెప్పండి, ఏం సహాయం కావాలి?',
+    backName: 'నేను వింటున్నాను, {name}. చెప్పండి, ఏం సహాయం కావాలి?',
   },
 };
 
@@ -64,7 +67,7 @@ const WORDS: Record<string, { hello: string; helloName: string; intro: string; b
 export function aryaIntroduction(fullName?: string | null, now?: Date, language?: string | null): string {
   const name = firstNameFor(fullName);
   const words = language ? WORDS[language] : undefined;
-  if (words) return `${name ? words.helloName.replace('{name}', name) : words.hello} ${words.intro}`;
+  if (words) return `${name ? words.helloName.replace('{name}', respectfulName(name, language)) : words.hello} ${words.intro}`;
   return [
     name ? `Namaste, ${name} ji.` : 'Namaste.',
     `Good ${istPartOfDay(now)}.`,
@@ -78,6 +81,6 @@ export function aryaIntroduction(fullName?: string | null, now?: Date, language?
 export function aryaWelcomeBack(fullName?: string | null, language?: string | null): string {
   const name = firstNameFor(fullName);
   const words = language ? WORDS[language] : undefined;
-  if (words) return name ? words.backName.replace('{name}', name) : words.back;
+  if (words) return name ? words.backName.replace('{name}', respectfulName(name, language)) : words.back;
   return name ? `I am listening, ${name} ji. How may I help you?` : 'I am listening. How may I help you?';
 }

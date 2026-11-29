@@ -31,7 +31,7 @@ export function CommunityPageContent({
   return (
     <div>
       {elder && (
-        <div className="mb-6 flex h-12 w-fit min-w-[16rem] items-center rounded-xl bg-primary-50 p-1">
+        <div className="mb-6 flex min-h-12 w-fit max-w-full flex-wrap items-stretch gap-1 rounded-xl bg-primary-50 p-1">
           {(
             [
               ['self', 'My Community'],
@@ -43,7 +43,7 @@ export function CommunityPageContent({
               type="button"
               onClick={() => setActingAs(value)}
               className={cn(
-                'flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-colors',
+                'min-h-11 min-w-[7rem] flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition-colors',
                 actingAs === value ? 'bg-surface text-primary-900 shadow-sm' : 'text-primary-900/70',
               )}
             >
