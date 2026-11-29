@@ -131,7 +131,7 @@ export function MemoriesGallery({ elderUserId }: { elderUserId: string }) {
                 <img src={m.imagePath} alt={m.caption ?? ''} className="h-48 w-full object-cover" />
                 <CardContent className="flex items-start justify-between gap-2 py-3">
                   <div className="min-w-0">
-                    {m.caption && <p className="truncate text-sm text-text">{m.caption}</p>}
+                    {m.caption && <p className="break-words text-sm text-text">{m.caption}</p>}
                     <p className="text-xs text-text-secondary">
                       {m.addedBy.name} · {new Date(m.createdAt).toLocaleDateString()}
                     </p>

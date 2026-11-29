@@ -75,3 +75,9 @@ body {
 .ec-fold section:not([data-open]) > *:has(h2) > *:not(h2) {
   display: none;
 }
+
+/* A long word (a name, a medicine, a word in a script that has no spaces to break at) wraps inside
+   its box and never runs off the screen or over its neighbour. */
+body {
+  overflow-wrap: break-word;
+}

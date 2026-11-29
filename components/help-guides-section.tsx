@@ -55,8 +55,8 @@ export function HelpGuidesSection() {
                 </span>
               )}
               <div className="min-w-0">
-                <p className="truncate font-bold text-text">{v.title}</p>
-                {v.description && <p className="truncate text-sm text-text-secondary">{v.description}</p>}
+                <p className="break-words font-bold text-text">{v.title}</p>
+                {v.description && <p className="break-words text-sm text-text-secondary">{v.description}</p>}
               </div>
             </a>
           );

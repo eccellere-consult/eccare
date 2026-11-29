@@ -286,12 +286,12 @@ export default function ElderHealthPage() {
                           {r.status === 'taken' && <Check className="h-4 w-4 text-success-600" />}
                         </span>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate font-semibold text-text">{r.medication.name} — {r.medication.dosage}</p>
+                          <p className="break-words font-semibold text-text">{r.medication.name} — {r.medication.dosage}</p>
                           {r.medication.instructions && (
-                            <p className="truncate text-xs text-text-secondary">{r.medication.instructions}</p>
+                            <p className="break-words text-xs text-text-secondary">{r.medication.instructions}</p>
                           )}
                           {r.medication.endDate && (
-                            <p className="truncate text-xs text-accent-600">
+                            <p className="break-words text-xs text-accent-600">
                               Ends {new Date(r.medication.endDate).toLocaleDateString()}
                             </p>
                           )}
@@ -597,8 +597,8 @@ export default function ElderHealthPage() {
                   )}
                   <div className="min-w-0">
                     <Badge variant="muted">{v.category}</Badge>
-                    <p className="mt-1 truncate font-bold text-text">{v.title}</p>
-                    {v.description && <p className="truncate text-sm text-text-secondary">{v.description}</p>}
+                    <p className="mt-1 break-words font-bold text-text">{v.title}</p>
+                    {v.description && <p className="break-words text-sm text-text-secondary">{v.description}</p>}
                   </div>
                 </a>
               );
@@ -629,8 +629,8 @@ export default function ElderHealthPage() {
                 </span>
                 <div className="min-w-0">
                   <Badge variant="muted">{link.mediaType}</Badge>
-                  <p className="mt-1 truncate font-bold text-text">{link.title}</p>
-                  {link.description && <p className="truncate text-sm text-text-secondary">{link.description}</p>}
+                  <p className="mt-1 break-words font-bold text-text">{link.title}</p>
+                  {link.description && <p className="break-words text-sm text-text-secondary">{link.description}</p>}
                 </div>
               </a>
             ))}
@@ -656,8 +656,8 @@ export default function ElderHealthPage() {
                   <Phone className="h-5 w-5 text-danger-600" />
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate font-bold text-text">{c.name}</p>
-                  <p className="truncate text-sm text-text-secondary">{c.relationship} · {c.phone}</p>
+                  <p className="break-words font-bold text-text">{c.name}</p>
+                  <p className="break-words text-sm text-text-secondary">{c.relationship} · {c.phone}</p>
                 </div>
               </a>
             ))}

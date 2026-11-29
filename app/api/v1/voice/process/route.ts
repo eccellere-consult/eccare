@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getAuthUser } from '@/lib/auth';
 import { processVoiceInput } from '@/lib/claude';
-import { replyLanguageInstruction } from '@/lib/speech-languages';
+import { replyLanguageInstruction, respectInstruction } from '@/lib/speech-languages';
 import { todayIST } from '@/lib/medicine-slots';
 import { z } from 'zod';
 
@@ -55,6 +55,7 @@ export async function POST(req: NextRequest) {
     ? [
         todayContextLine(),
         replyLanguageInstruction(user.language),
+        respectInstruction(user.language),
         `Name: ${user.name}`,
         `Family contacts: ${user.elderRelations.map((r) => `${r.caregiverUser.name} (${r.relationship})`).join(', ') || 'none'}`,
         `Emergency contacts: ${user.emergencyContacts.map((c) => `${c.name} (${c.relationship})`).join(', ') || 'none'}`,

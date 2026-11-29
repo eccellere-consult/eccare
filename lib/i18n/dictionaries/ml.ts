@@ -16,7 +16,7 @@ const ml: Record<TranslationKey, string> = {
 
   'nav.portalLabel.elder': 'ഗോൾഡൻ ജനറേഷൻ',
   'nav.home': 'ഹോം',
-  'nav.contacts': 'കോൺടാക്റ്റുകൾ',
+  'nav.contacts': 'ആളുകൾ',
   'nav.health': 'ആരോഗ്യം',
   'nav.community': 'കമ്മ്യൂണിറ്റി',
   'nav.services': 'സേവനങ്ങൾ',

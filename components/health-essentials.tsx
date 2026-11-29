@@ -238,9 +238,9 @@ export function HealthEssentials({ elderUserId }: Props) {
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-xs font-semibold uppercase text-text-secondary">Family doctor</p>
-                      <p className="truncate font-bold text-text">{profile.data.familyDoctorName}</p>
+                      <p className="break-words font-bold text-text">{profile.data.familyDoctorName}</p>
                       {profile.data.familyDoctorPhone && (
-                        <p className="truncate text-sm text-text-secondary">{profile.data.familyDoctorPhone}</p>
+                        <p className="break-words text-sm text-text-secondary">{profile.data.familyDoctorPhone}</p>
                       )}
                     </div>
                     <div className="flex shrink-0 gap-2">
@@ -532,8 +532,8 @@ function CoverageItemRow({
   return (
     <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border px-4 py-3">
       <div className="min-w-0 flex-1">
-        <p className="truncate font-bold text-text">{item.label}</p>
-        <p className="truncate text-sm text-text-secondary">
+        <p className="break-words font-bold text-text">{item.label}</p>
+        <p className="break-words text-sm text-text-secondary">
           {[item.provider, item.policyNumber].filter(Boolean).join(' · ')}
         </p>
       </div>

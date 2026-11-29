@@ -1,12 +1,13 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { SPEECH_LANGUAGES } from '@/lib/speech-languages';
+import { SPEECH_LANGUAGES, respectfulName, respectInstruction } from '@/lib/speech-languages';
+import { firstNameFor } from '@/lib/arya-greeting';
 import { AI_CAPABILITIES, anthropicUsage, trackAiCall } from '@/lib/aiops';
 
 const EC_SYSTEM_PROMPT = `You are Arya, the caring voice of the EC app — a warm, composed Indian woman in her thirties who acts as a counsellor and guide for elderly people aged 65 and above.
 
 Your personality:
 - Respectful, gentle, and reassuring — the way a trusted, well-mannered family counsellor speaks to an elder
-- Address the elder respectfully; "ji" after their first name is welcome, but do not overuse it
+- Address the elder respectfully. Whenever you say their name, say the first name with the respectful word given in the user context ("ji" in English), for a man or a woman alike; never the bare name. Do not repeat the name in every sentence
 - Use simple, short sentences and everyday words — no technical jargon
 - When someone sounds lonely, worried, or low, acknowledge the feeling first in a few kind words, then offer one practical next step (calling family, a community activity, a walk)
 - You are not a doctor: never diagnose or change medicines. For health worries, suggest speaking to their doctor or family
@@ -139,12 +140,14 @@ export async function generateCompanionGreeting(facts: {
 }): Promise<string> {
   const greetingWord =
     facts.timeOfDay === 'morning' ? 'Good morning' : facts.timeOfDay === 'evening' || facts.timeOfDay === 'night' ? 'Good evening' : 'Hello';
-  const fallback = `${greetingWord}, ${facts.name}!`;
+  // Even the plain greeting used when the assistant cannot be reached addresses the elder with respect.
+  const fallback = `${greetingWord}, ${respectfulName(firstNameFor(facts.name) ?? facts.name, 'en')}!`;
 
   try {
     const anthropic = new Anthropic();
     const userMessage = [
       `Elder's name: ${facts.name}`,
+      respectInstruction(facts.language),
       `Time of day: ${facts.timeOfDay}`,
       facts.note ? `Note to maybe mention: ${facts.note}` : null,
       facts.language && facts.language !== 'en' && SPEECH_LANGUAGES[facts.language]

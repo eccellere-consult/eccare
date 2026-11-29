@@ -10,20 +10,35 @@ export interface SpeechLanguage {
   name: string;
   /** Azure neural voice (a woman's voice, to stay Arya). */
   azureVoice: string;
+  /** The respectful word that follows an elder's name when speaking to them, the same for a man
+   *  or a woman: "ji", "garu" and their equivalents. Arya never uses a bare first name. */
+  honorific: string;
 }
 
 export const SPEECH_LANGUAGES: Record<string, SpeechLanguage> = {
-  en: { locale: 'en-IN', name: 'English', azureVoice: 'en-IN-NeerjaNeural' },
-  hi: { locale: 'hi-IN', name: 'Hindi', azureVoice: 'hi-IN-SwaraNeural' },
-  kn: { locale: 'kn-IN', name: 'Kannada', azureVoice: 'kn-IN-SapnaNeural' },
-  ml: { locale: 'ml-IN', name: 'Malayalam', azureVoice: 'ml-IN-SobhanaNeural' },
-  ta: { locale: 'ta-IN', name: 'Tamil', azureVoice: 'ta-IN-PallaviNeural' },
-  te: { locale: 'te-IN', name: 'Telugu', azureVoice: 'te-IN-ShrutiNeural' },
+  en: { locale: 'en-IN', name: 'English', azureVoice: 'en-IN-NeerjaNeural', honorific: 'ji' },
+  hi: { locale: 'hi-IN', name: 'Hindi', azureVoice: 'hi-IN-SwaraNeural', honorific: 'जी' },
+  kn: { locale: 'kn-IN', name: 'Kannada', azureVoice: 'kn-IN-SapnaNeural', honorific: 'ಅವರೇ' },
+  ml: { locale: 'ml-IN', name: 'Malayalam', azureVoice: 'ml-IN-SobhanaNeural', honorific: 'ജി' },
+  ta: { locale: 'ta-IN', name: 'Tamil', azureVoice: 'ta-IN-PallaviNeural', honorific: 'அவர்களே' },
+  te: { locale: 'te-IN', name: 'Telugu', azureVoice: 'te-IN-ShrutiNeural', honorific: 'గారూ' },
 };
 
 /** Anything unknown falls back to English: speech must never break on an odd language code. */
 export function speechLanguage(code?: string | null): SpeechLanguage {
   return SPEECH_LANGUAGES[code ?? 'en'] ?? SPEECH_LANGUAGES.en;
+}
+
+/** An elder's name as Arya says it: the name followed by the respectful word of that language.
+ *  "Devaki" becomes "Devaki ji", "Devaki గారూ" and so on. The same for men and women. */
+export function respectfulName(name: string, code?: string | null): string {
+  return `${name} ${speechLanguage(code).honorific}`;
+}
+
+/** How the assistant must address the elder, in every language including English. */
+export function respectInstruction(code?: string | null): string {
+  const { honorific, name } = speechLanguage(code);
+  return `Respect: the person is an elder. Whenever you use their name, use the first name followed by the respectful word "${honorific}" (for example "Devaki ${honorific}"), for a man or a woman alike, adjusting its ending only as ${name} grammar requires. Never use the bare name, and always use the respectful, formal form of "you".`;
 }
 
 /** The line added to the assistant's context so it understands and answers in the elder's language.

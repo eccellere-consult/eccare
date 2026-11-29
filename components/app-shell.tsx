@@ -48,6 +48,7 @@ import { VoiceAssistant } from '@/components/voice-assistant';
 import { ReminderStack } from '@/components/reminder-stack';
 import { SosAlertBanner } from '@/components/sos-alert-banner';
 import { HelpCountdown } from '@/components/sos/help-countdown';
+import { FitLabel } from '@/components/fit-label';
 import { ALL_OFF, type FeatureSwitches } from '@/lib/feature-switches-shared';
 
 export type PortalRole = 'elder' | 'family' | 'admin' | 'provider';
@@ -445,7 +446,10 @@ export function AppShell({ role, userName, providerCategory, needsDateOfBirth, f
       </main>
 
       {/* Mobile bottom nav */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-border bg-surface py-2 md:hidden">
+      <nav
+        className="fixed inset-x-0 bottom-0 z-40 grid items-stretch gap-1 border-t border-border bg-surface px-1 py-2 md:hidden"
+        style={{ gridTemplateColumns: `repeat(${barItems.length + (role === 'elder' ? 1 : 0) + (needsMore ? 1 : 0)}, minmax(0, 1fr))` }}
+      >
         {barItems.map((item) => {
           const active = isActive(item.href);
           return (
@@ -453,12 +457,12 @@ export function AppShell({ role, userName, providerCategory, needsDateOfBirth, f
               key={item.href}
               href={item.href}
               className={cn(
-                'flex min-w-14 flex-col items-center gap-1 rounded-xl px-2 py-2 text-xs font-semibold pointer-coarse:py-3',
+                'flex min-w-0 flex-col items-center gap-1 rounded-xl px-0.5 py-2 font-semibold pointer-coarse:py-3',
                 active ? 'text-primary-600' : 'text-text-secondary',
               )}
             >
               <span className="relative"><item.icon className="h-6 w-6" />{waitingBadge(item.href)}</span>
-              {item.labelKey && lang ? t(item.labelKey) : item.label}
+              <FitLabel>{item.labelKey && lang ? t(item.labelKey) : item.label}</FitLabel>
             </Link>
           );
         })}
@@ -466,10 +470,10 @@ export function AppShell({ role, userName, providerCategory, needsDateOfBirth, f
           <button
             type="button"
             onClick={() => setHelpOpen(true)}
-            className="flex min-w-16 flex-col items-center gap-1 rounded-xl bg-danger-600 px-3 py-2 text-xs font-bold text-white pointer-coarse:py-3"
+            className="flex min-w-0 flex-col items-center gap-1 rounded-xl bg-danger-600 px-0.5 py-2 font-bold text-white pointer-coarse:py-3"
           >
             <AlertTriangle className="h-6 w-6" />
-            {helpLabel}
+            <FitLabel>{helpLabel}</FitLabel>
           </button>
         )}
         {needsMore && (
@@ -478,12 +482,12 @@ export function AppShell({ role, userName, providerCategory, needsDateOfBirth, f
             onClick={() => setDrawerOpen(true)}
             aria-label="Open menu"
             className={cn(
-              'flex min-w-14 flex-col items-center gap-1 rounded-xl px-2 py-2 text-xs font-semibold pointer-coarse:py-3',
+              'flex min-w-0 flex-col items-center gap-1 rounded-xl px-0.5 py-2 font-semibold pointer-coarse:py-3',
               barItems.some((i) => isActive(i.href)) ? 'text-text-secondary' : 'text-primary-600',
             )}
           >
             <Menu className="h-6 w-6" />
-            {moreLabel}
+            <FitLabel>{moreLabel}</FitLabel>
           </button>
         )}
       </nav>
