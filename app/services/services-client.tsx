@@ -1,5 +1,7 @@
 'use client';
 
+import { useLanguage } from '@/lib/i18n/language-context';
+import { t as translate, type TranslationKey } from '@/lib/i18n/dictionary';
 import { useState } from 'react';
 import Link from 'next/link';
 import {
@@ -148,16 +150,15 @@ export function ServicesClient({
   const active = elders.find((e) => e.id === activeId) ?? self;
   // Elder viewers have nothing to toggle (they ARE "self"); the toggle only
   // ever renders for a caregiver with at least one accepted elder.
+  const lang = useLanguage();
+  const t = (key: TranslationKey) => translate(key, lang?.language ?? 'en');
   const showToggle = role === 'caregiver' && elders.length > 0;
   const elderParam = role === 'caregiver' && active ? `?elderUserId=${active.id}` : '';
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-text">Quick services</h1>
-      <p className="mt-1 text-text-secondary">
-        Jump straight to a trusted service. Opens in a new tab — you&rsquo;ll pick your address and
-        finish the order there.
-      </p>
+      <h1 className="text-2xl font-bold text-text">{t('services.title')}</h1>
+      <p className="mt-1 text-lg text-text-secondary">{t('services.sub')}</p>
 
       {showToggle && self && active && (
         <ActingForSwitch elders={elders} selfId={self.id} activeId={active.id} onChange={setActiveId} className="mt-4" />
@@ -172,8 +173,8 @@ export function ServicesClient({
               <HeartHandshake className="h-6 w-6 text-accent-600" />
             </span>
             <div className="flex-1">
-              <p className="font-bold text-text">Elder Care Services</p>
-              <p className="text-sm text-text-secondary">Home treatment, nursing, companion service, and local errands</p>
+              <p className="font-bold text-text">{t('services.elderCare.t')}</p>
+              <p className="text-sm text-text-secondary">{t('services.elderCare.s')}</p>
             </div>
             <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary" />
           </CardContent>
@@ -188,8 +189,8 @@ export function ServicesClient({
                 <UserCheck className="h-6 w-6 text-primary-600" />
               </span>
               <div className="flex-1">
-                <p className="font-bold text-text">Home-care staff, checked by EC</p>
-                <p className="text-sm text-text-secondary">Nurse or doctor at home, full-time nurse, caretaker, security, cook, house help</p>
+                <p className="font-bold text-text">{t('services.homeStaff.t')}</p>
+                <p className="text-sm text-text-secondary">{t('services.homeStaff.s')}</p>
               </div>
               <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary" />
             </CardContent>
@@ -204,8 +205,8 @@ export function ServicesClient({
               <Scale className="h-6 w-6 text-primary-600" />
             </span>
             <div className="flex-1">
-              <p className="font-bold text-text">Financial, Legal &amp; Advisory Services</p>
-              <p className="text-sm text-text-secondary">Wills, reverse mortgage, senior insurance</p>
+              <p className="font-bold text-text">{t('services.advisory.t')}</p>
+              <p className="text-sm text-text-secondary">{t('services.advisory.s')}</p>
             </div>
             <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary" />
           </CardContent>
@@ -219,8 +220,8 @@ export function ServicesClient({
               <Zap className="h-6 w-6 text-primary-600" />
             </span>
             <div className="flex-1">
-              <p className="font-bold text-text">Bill Pay</p>
-              <p className="text-sm text-text-secondary">Link utility accounts and pay bills directly</p>
+              <p className="font-bold text-text">{t('services.billPay.t')}</p>
+              <p className="text-sm text-text-secondary">{t('services.billPay.s')}</p>
             </div>
             <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary" />
           </CardContent>
@@ -234,8 +235,8 @@ export function ServicesClient({
               <Wrench className="h-6 w-6 text-primary-600" />
             </span>
             <div className="flex-1">
-              <p className="font-bold text-text">Property Management</p>
-              <p className="text-sm text-text-secondary">Periodic home reviews, inspections, and repair estimates</p>
+              <p className="font-bold text-text">{t('services.property.t')}</p>
+              <p className="text-sm text-text-secondary">{t('services.property.s')}</p>
             </div>
             <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary" />
           </CardContent>
@@ -257,8 +258,8 @@ export function ServicesClient({
               <Store className="h-6 w-6 text-primary-600" />
             </span>
             <div className="flex-1">
-              <p className="font-bold text-text">Community Vendors</p>
-              <p className="text-sm text-text-secondary">Trusted vendors and shops recommended by your community</p>
+              <p className="font-bold text-text">{t('services.vendors.t')}</p>
+              <p className="text-sm text-text-secondary">{t('services.vendors.s')}</p>
             </div>
             <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary" />
           </CardContent>
@@ -272,8 +273,8 @@ export function ServicesClient({
               <Stethoscope className="h-6 w-6 text-primary-600" />
             </span>
             <div className="flex-1">
-              <p className="font-bold text-text">Community Doctors</p>
-              <p className="text-sm text-text-secondary">Book an appointment with a doctor in your community</p>
+              <p className="font-bold text-text">{t('services.doctors.t')}</p>
+              <p className="text-sm text-text-secondary">{t('services.doctors.s')}</p>
             </div>
             <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary" />
           </CardContent>
@@ -287,8 +288,8 @@ export function ServicesClient({
               <Car className="h-6 w-6 text-primary-600" />
             </span>
             <div className="flex-1">
-              <p className="font-bold text-text">Auto Booking</p>
-              <p className="text-sm text-text-secondary">Book a trusted auto driver from your community</p>
+              <p className="font-bold text-text">{t('services.auto.t')}</p>
+              <p className="text-sm text-text-secondary">{t('services.auto.s')}</p>
             </div>
             <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary" />
           </CardContent>
@@ -306,8 +307,8 @@ export function ServicesClient({
               <Hammer className="h-6 w-6 text-primary-600" />
             </span>
             <div className="flex-1">
-              <p className="font-bold text-text">Home Maintenance</p>
-              <p className="text-sm text-text-secondary">Vetted plumbers, electricians, cleaners and more from your community</p>
+              <p className="font-bold text-text">{t('services.maintenance.t')}</p>
+              <p className="text-sm text-text-secondary">{t('services.maintenance.s')}</p>
             </div>
             <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary" />
           </CardContent>
@@ -321,8 +322,8 @@ export function ServicesClient({
               <HomeIcon className="h-6 w-6 text-primary-600" />
             </span>
             <div className="flex-1">
-              <p className="font-bold text-text">Senior-Friendly Rentals</p>
-              <p className="text-sm text-text-secondary">Houses and rooms with accessibility filters</p>
+              <p className="font-bold text-text">{t('services.rentals.t')}</p>
+              <p className="text-sm text-text-secondary">{t('services.rentals.s')}</p>
             </div>
             <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary" />
           </CardContent>

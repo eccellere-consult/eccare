@@ -1,5 +1,6 @@
 'use client';
 
+import { FoldableSections } from '@/components/foldable-sections';
 import { useState, useEffect } from 'react';
 import {
   Pill,
@@ -336,6 +337,40 @@ export default function ElderHealthPage() {
         )}
       </section>
 
+      {/* Upcoming appointments */}
+      <section className="mt-8">
+        <h2 className="flex items-center gap-2 text-lg font-bold text-text">
+          <CalendarDays className="h-5 w-5 text-primary-600" />
+          {t('elder.health.upcomingAppointments')}
+        </h2>
+        {appts.loading ? (
+          <p className="mt-3 text-text-secondary">{t('common.loading')}</p>
+        ) : (appts.data?.length ?? 0) === 0 ? (
+          <Card className="mt-3"><CardContent className="py-8 text-center text-text-secondary">{t('elder.health.noUpcomingAppointments')}</CardContent></Card>
+        ) : (
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {appts.data?.map((a) => (
+              <Card key={a.id} className="min-w-0">
+                <CardContent className="min-w-0 pt-6">
+                  <p className="break-words font-bold text-text">{a.doctorName}</p>
+                  <p className="break-words text-sm text-text-secondary">
+                    {a.specialty && `${a.specialty} · `}
+                    {new Date(a.datetime).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}
+                    {' '}{t('elder.health.atTimeJoiner')}{' '}
+                    {new Date(a.datetime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </p>
+                  {a.hospital && <p className="mt-1 break-words text-sm text-text-secondary">{a.hospital}</p>}
+                  {a.notes && <p className="mt-2 break-words text-sm text-text-secondary">{a.notes}</p>}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Everything else, folded to its headings: open the one you want. */}
+      <h2 className="mt-10 text-lg font-bold text-text">{t('elder.health.more')}</h2>
+      <FoldableSections>
       {/* My prescriptions */}
       <section className="mt-8">
         <h2 className="flex items-center gap-2 text-lg font-bold text-text">
@@ -442,37 +477,6 @@ export default function ElderHealthPage() {
           </div>
         </section>
       )}
-
-      {/* Upcoming appointments */}
-      <section className="mt-8">
-        <h2 className="flex items-center gap-2 text-lg font-bold text-text">
-          <CalendarDays className="h-5 w-5 text-primary-600" />
-          {t('elder.health.upcomingAppointments')}
-        </h2>
-        {appts.loading ? (
-          <p className="mt-3 text-text-secondary">{t('common.loading')}</p>
-        ) : (appts.data?.length ?? 0) === 0 ? (
-          <Card className="mt-3"><CardContent className="py-8 text-center text-text-secondary">{t('elder.health.noUpcomingAppointments')}</CardContent></Card>
-        ) : (
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            {appts.data?.map((a) => (
-              <Card key={a.id} className="min-w-0">
-                <CardContent className="min-w-0 pt-6">
-                  <p className="break-words font-bold text-text">{a.doctorName}</p>
-                  <p className="break-words text-sm text-text-secondary">
-                    {a.specialty && `${a.specialty} · `}
-                    {new Date(a.datetime).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}
-                    {' '}{t('elder.health.atTimeJoiner')}{' '}
-                    {new Date(a.datetime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                  </p>
-                  {a.hospital && <p className="mt-1 break-words text-sm text-text-secondary">{a.hospital}</p>}
-                  {a.notes && <p className="mt-2 break-words text-sm text-text-secondary">{a.notes}</p>}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-      </section>
 
       {/* Health notes */}
       <section className="mt-8">
@@ -660,6 +664,7 @@ export default function ElderHealthPage() {
           </div>
         </section>
       )}
+      </FoldableSections>
     </div>
   );
 }

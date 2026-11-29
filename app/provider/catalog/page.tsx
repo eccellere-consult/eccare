@@ -62,6 +62,7 @@ export default function ProviderCatalogPage() {
   const [shelfOpen, setShelfOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -135,6 +136,7 @@ export default function ProviderCatalogPage() {
   }
 
   function closeForm() {
+    setConfirmRemove(false);
     setFormOpen(false);
     resetForm();
   }
@@ -269,8 +271,10 @@ export default function ProviderCatalogPage() {
   }
 
   async function remove(id: string) {
-    if (!confirm('Remove this item from your catalog?')) return;
     setError('');
+    setConfirmRemove(false);
+    setFormOpen(false);
+    resetForm();
     try {
       await api(`/provider/catalog/${id}`, { method: 'DELETE' });
       setNotice('Item removed.');
@@ -461,6 +465,28 @@ export default function ProviderCatalogPage() {
                     Cancel
                   </Button>
                 </div>
+                {editingId && (
+                  <div className="border-t border-border pt-4">
+                    {confirmRemove ? (
+                      <div className="rounded-xl bg-danger-50 p-3" role="alertdialog">
+                        <p className="font-semibold text-danger-900">Remove this item from your catalogue? This cannot be undone.</p>
+                        <div className="mt-3 flex flex-wrap gap-3">
+                          <Button type="button" variant="danger" disabled={busy} onClick={() => remove(editingId)}>
+                            Yes, remove it
+                          </Button>
+                          <Button type="button" variant="outline" disabled={busy} onClick={() => setConfirmRemove(false)}>
+                            Keep it
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <Button type="button" variant="outline" className="text-danger-600" disabled={busy} onClick={() => setConfirmRemove(true)}>
+                        <Trash2 className="h-4 w-4" />
+                        Remove this item
+                      </Button>
+                    )}
+                  </div>
+                )}
               </form>
             </CardContent>
           </Card>
@@ -501,24 +527,24 @@ export default function ProviderCatalogPage() {
                   <p className="line-clamp-2 min-h-[2.5rem] text-sm font-bold text-text">{item.name}</p>
                   <p className="text-base font-bold text-primary-900">₹{Number(item.price).toLocaleString('en-IN')}</p>
                   {item.category && <Badge variant="muted" className="w-fit">{item.category}</Badge>}
-                  <div className="mt-1 flex flex-wrap gap-2">
-                    <Button size="sm" variant="outline" onClick={() => openEdit(item)}>
-                      <Pencil className="h-3.5 w-3.5" />
-                      Edit
-                    </Button>
-                    <PhotoUploadButtons
-                      idPrefix={`catalog-${item.id}`}
-                      disabled={uploadingId === item.id}
-                      busyLabel={uploadingId === item.id ? 'Uploading…' : undefined}
-                      onFile={(e) => replacePhoto(item.id, e)}
-                    />
-                    <Button size="sm" variant="outline" onClick={() => toggleStock(item)}>
-                      {item.inStock ? 'Mark out of stock' : 'Mark in stock'}
-                    </Button>
-                    <Button size="sm" variant="outline" className="text-danger-600" onClick={() => remove(item.id)} aria-label={`Remove ${item.name}`}>
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
+                  {/* Two controls only. The stock switch is the one a shop uses daily; everything else
+                      (name, price, photo, removing the item) is one tap away behind "Change". */}
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={item.inStock}
+                    aria-label={`${item.name}: in stock`}
+                    onClick={() => toggleStock(item)}
+                    className="mt-1 flex min-h-12 w-full items-center justify-between gap-2 text-left"
+                  >
+                    <span className="text-base font-bold text-text">{item.inStock ? 'In stock' : 'Out of stock'}</span>
+                    <span className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors ${item.inStock ? 'bg-primary-600' : 'bg-border'}`}>
+                      <span className={`inline-block h-6 w-6 rounded-full bg-white shadow transition-transform ${item.inStock ? 'translate-x-7' : 'translate-x-1'}`} />
+                    </span>
+                  </button>
+                  <Button variant="outline" className="w-full" onClick={() => openEdit(item)}>
+                    Change
+                  </Button>
                 </CardContent>
               </Card>
             ))}

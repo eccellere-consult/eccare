@@ -1,5 +1,8 @@
 'use client';
 
+import { useLanguage } from '@/lib/i18n/language-context';
+import { t as translate, type TranslationKey } from '@/lib/i18n/dictionary';
+import { AryaTapChoices } from '@/components/arya/arya-tap-choices';
 import { buildSosMessage, openFirstAndReturnRest } from '@/lib/emergency-notify';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
@@ -38,7 +41,7 @@ interface PendingAction {
 
 const GREETED_KEY = 'arya_greeted';
 const IDLE_CLOSE_MS = 2 * 60 * 1000;
-const SUGGESTIONS = ['Show my medicines', 'Where are my payments?', 'I would like some help'];
+const SUGGESTION_KEYS: TranslationKey[] = ['arya.suggest.medicines', 'arya.suggest.payments', 'arya.suggest.help'];
 
 function getLocation(): Promise<{ lat?: number; lng?: number }> {
   return new Promise((resolve) => {
@@ -100,6 +103,15 @@ export function VoiceAssistant({ userName }: { userName?: string }) {
   const [greetNonce, setGreetNonce] = useState(0);
   const [muted, setMuted] = useState(false);
   const recognizerRef = useRef<Recognizer | null>(null);
+  // Arya listens, is understood and answers in the elder's app language (lib/speech-languages.ts).
+  const lang = useLanguage();
+  const language = lang?.language ?? 'en';
+  const t = (key: TranslationKey) => translate(key, language);
+  const languageRef = useRef(language);
+  useEffect(() => {
+    languageRef.current = language;
+    aryaVoice.setLanguage(language);
+  }, [language]);
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const errorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** Bumped whenever the conversation is reset/closed, so a late reply can't revive a closed panel. */
@@ -182,7 +194,7 @@ export function VoiceAssistant({ userName }: { userName?: string }) {
     setPendingAction(null);
     aryaVoice.stop();
 
-    const recognizer = createRecognizer();
+    const recognizer = createRecognizer(languageRef.current);
     if (!recognizer) return;
     recognizerRef.current = recognizer;
 
@@ -197,8 +209,8 @@ export function VoiceAssistant({ userName }: { userName?: string }) {
       }
       showError(
         event.error === 'not-allowed'
-          ? 'Please allow microphone access to speak to Arya.'
-          : 'Could not hear you. Please try again.',
+          ? translate('arya.micDenied', languageRef.current)
+          : translate('arya.notHeard', languageRef.current),
       );
     };
     recognizer.onend = () => {
@@ -307,7 +319,7 @@ export function VoiceAssistant({ userName }: { userName?: string }) {
         const worked = await dispatchAction(result.action, result.actionData);
         await speaking;
         if (worked === false && run === runRef.current) {
-          await say('I could not send the alert. Please press the red help button, or call your family now.', run);
+          await say(translate('arya.sosFailed', languageRef.current), run);
         }
         // A clarifying question ("which doctor?") means she is waiting for an answer — listen again.
         if (run === runRef.current && openRef.current && result.action === 'none' && /\?\s*$/.test(result.response)) {
@@ -376,7 +388,7 @@ export function VoiceAssistant({ userName }: { userName?: string }) {
       setGreetNonce((n) => n + 1);
     }
     void (async () => {
-      await say(intro ? aryaIntroduction(userName) : aryaWelcomeBack(userName), run);
+      await say(intro ? aryaIntroduction(userName, undefined, languageRef.current) : aryaWelcomeBack(userName, languageRef.current), run);
       if (run === runRef.current && openRef.current) startListening(); // she has asked — now she listens
     })();
   }
@@ -397,7 +409,9 @@ export function VoiceAssistant({ userName }: { userName?: string }) {
     setMuted(next);
   }
 
-  if (!supported) return null;
+  // A phone that cannot listen (no speech recognition in its browser) used to get no Arya at all.
+  // It now gets the same friendly button, opening four large choices to tap.
+  if (!supported) return <AryaTapChoices language={language} />;
 
   const aryaState = status === 'listening' ? 'listening' : status === 'thinking' || status === 'executing' ? 'thinking' : status === 'speaking' ? 'speaking' : 'idle';
   const busy = status === 'thinking' || status === 'executing';
@@ -409,7 +423,7 @@ export function VoiceAssistant({ userName }: { userName?: string }) {
   );
 
   const statusLabel =
-    status === 'listening' ? 'Listening…' : busy ? 'Thinking…' : status === 'speaking' ? 'Speaking…' : status === 'confirming' ? 'Waiting for your answer' : '';
+    status === 'listening' ? t('arya.listening') : busy ? t('arya.thinking') : status === 'speaking' ? t('arya.speaking') : status === 'confirming' ? t('arya.waiting') : '';
 
   return (
     <div
@@ -420,7 +434,7 @@ export function VoiceAssistant({ userName }: { userName?: string }) {
     >
       {!open && (
         <span className="pointer-events-none absolute right-[96px] top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-surface px-3 py-1.5 text-sm font-semibold text-primary-600 shadow-lg">
-          Ask Arya
+          {t('arya.ask')}
         </span>
       )}
 
@@ -505,27 +519,27 @@ export function VoiceAssistant({ userName }: { userName?: string }) {
                   className="flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-success-600 text-base font-bold text-white shadow pointer-coarse:h-16"
                 >
                   <Check className="h-5 w-5" />
-                  Yes
+                  {t('elder.people.yes')}
                 </button>
                 <button
                   onClick={cancelPendingAction}
                   className="flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-border bg-surface text-base font-bold text-text shadow pointer-coarse:h-16"
                 >
                   <X className="h-5 w-5" />
-                  No
+                  {t('elder.people.no')}
                 </button>
               </div>
             )}
 
             {status !== 'confirming' && !transcript && !busy && status !== 'listening' && (
               <div className="flex flex-wrap gap-1.5">
-                {SUGGESTIONS.map((s) => (
+                {SUGGESTION_KEYS.map((key) => (
                   <button
-                    key={s}
-                    onClick={() => void handleTranscript(s)}
-                    className="rounded-full border border-border bg-surface px-3 py-2 text-sm font-medium text-primary-600"
+                    key={key}
+                    onClick={() => void handleTranscript(t(key))}
+                    className="min-h-11 rounded-full border border-border bg-surface px-4 py-2 text-base font-medium text-primary-600"
                   >
-                    {s}
+                    {t(key)}
                   </button>
                 ))}
               </div>
@@ -541,7 +555,7 @@ export function VoiceAssistant({ userName }: { userName?: string }) {
               )}
             >
               {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Mic className="h-5 w-5" />}
-              {status === 'listening' ? 'Tap when you are done' : busy ? 'One moment…' : 'Tap to speak'}
+              {status === 'listening' ? t('arya.tapWhenDone') : busy ? t('arya.oneMoment') : t('arya.tapToSpeak')}
             </button>
 
             <button
@@ -549,7 +563,7 @@ export function VoiceAssistant({ userName }: { userName?: string }) {
               className="flex items-center justify-center gap-1.5 self-center py-1 text-sm font-medium text-text-secondary"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Hear Arya’s introduction again
+              {t('arya.hearAgain')}
             </button>
           </div>
         )}

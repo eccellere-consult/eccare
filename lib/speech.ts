@@ -1,9 +1,10 @@
 // Web Speech API — browser-native STT/TTS, zero vendor dependency. SpeechRecognition
 // works in Chrome/Edge (desktop + Android) and Safari 14.1+, but not in Firefox at
 // all. Callers must feature-detect with isSpeechRecognitionSupported() before
-// showing any mic UI. English-only for v1 (en-IN) — EC_SYSTEM_PROMPT (lib/claude.ts)
-// only understands/replies in English today, so recognizing other languages would
-// just produce transcripts the backend can't act on.
+// showing any mic UI. The language follows the elder's app language (lib/speech-languages.ts);
+// the assistant is told the same language, so what is heard can be understood and answered.
+
+import { speechLanguage } from './speech-languages';
 
 interface SpeechRecognitionResultLike {
   [index: number]: { [index: number]: { transcript: string } };
@@ -42,8 +43,8 @@ export function isSpeechSynthesisSupported(): boolean {
   return typeof window !== 'undefined' && 'speechSynthesis' in window;
 }
 
-/** A single-utterance English recognizer, or null if unsupported. */
-export function createRecognizer(): Recognizer | null {
+/** A single-utterance recognizer for the given app language (English if omitted), or null if unsupported. */
+export function createRecognizer(language?: string | null): Recognizer | null {
   const Ctor = getRecognitionCtor();
   if (!Ctor) return null;
 
@@ -52,16 +53,16 @@ export function createRecognizer(): Recognizer | null {
     continuous?: boolean;
     interimResults?: boolean;
   };
-  recognizer.lang = 'en-IN';
+  recognizer.lang = speechLanguage(language).locale;
   recognizer.continuous = false;
   recognizer.interimResults = false;
   return recognizer;
 }
 
-export function speak(text: string): void {
+export function speak(text: string, language?: string | null): void {
   if (!isSpeechSynthesisSupported() || !text) return;
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'en-IN';
+  utterance.lang = speechLanguage(language).locale;
   window.speechSynthesis.speak(utterance);
 }
