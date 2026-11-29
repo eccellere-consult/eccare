@@ -206,6 +206,7 @@ const te: Record<TranslationKey, string> = {
   'elder.orders.noOrders': 'ఇంకా ఆర్డర్లు లేవు.',
   'elder.orders.status.pending': 'పెండింగ్',
   'elder.orders.status.paid': 'చెల్లించారు',
+  'elder.orders.status.waitingShop': 'దుకాణం అంగీకారం కోసం వేచి ఉంది',
   'elder.orders.status.confirmed': 'నిర్ధారించబడింది',
   'elder.orders.status.delivered': 'డెలివరీ అయింది',
   'elder.orders.status.closed': 'ముగిసింది',

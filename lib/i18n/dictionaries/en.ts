@@ -219,6 +219,7 @@ const en = {
   'elder.orders.noOrders': 'No orders yet.',
   'elder.orders.status.pending': 'pending',
   'elder.orders.status.paid': 'paid',
+  'elder.orders.status.waitingShop': 'waiting for the shop',
   'elder.orders.status.confirmed': 'confirmed',
   'elder.orders.status.delivered': 'delivered',
   'elder.orders.status.closed': 'closed',

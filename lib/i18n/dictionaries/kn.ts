@@ -216,6 +216,7 @@ const kn: Record<TranslationKey, string> = {
   'elder.orders.noOrders': 'ಇನ್ನೂ ಯಾವುದೇ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.',
   'elder.orders.status.pending': 'ಬಾಕಿ ಇದೆ',
   'elder.orders.status.paid': 'ಪಾವತಿಸಲಾಗಿದೆ',
+  'elder.orders.status.waitingShop': 'ಅಂಗಡಿಯ ಒಪ್ಪಿಗೆಗಾಗಿ ಕಾಯುತ್ತಿದೆ',
   'elder.orders.status.confirmed': 'ದೃಢಪಡಿಸಲಾಗಿದೆ',
   'elder.orders.status.delivered': 'ವಿತರಿಸಲಾಗಿದೆ',
   'elder.orders.status.closed': 'ಮುಚ್ಚಲಾಗಿದೆ',

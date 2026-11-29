@@ -198,7 +198,10 @@ export function OrdersList({ elderUserId }: { elderUserId?: string }) {
           <CardContent className="pt-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <p className="font-bold text-text">{o.provider.businessName}</p>
-              <Badge variant={STATUS_VARIANT[o.status]}>{t(STATUS_LABEL_KEY[o.status])}</Badge>
+              {/* A cash order is not paid yet: until the shop accepts it, say so instead of "paid". */}
+              <Badge variant={STATUS_VARIANT[o.status]}>
+                {t(o.status === 'paid' && o.paymentMethod === 'cod' ? 'elder.orders.status.waitingShop' : STATUS_LABEL_KEY[o.status])}
+              </Badge>
             </div>
             <div className="mt-2 flex flex-col gap-1 text-sm text-text-secondary">
               {o.items.map((i) => (

@@ -5,7 +5,7 @@ import { prisma } from '@/lib/db';
 import { getAuthUser } from '@/lib/auth';
 import { canAccessElder } from '@/lib/family-access';
 import { createRazorpayOrder } from '@/lib/razorpay';
-import { openDeliveryJob, quoteOrderDelivery } from '@/lib/delivery-jobs';
+import { quoteOrderDelivery } from '@/lib/delivery-jobs';
 
 const schema = z.object({
   elderUserId: z.string(),
@@ -102,16 +102,17 @@ export async function POST(req: NextRequest) {
   const deliveryCharge = delivery.applies ? delivery.quote.total : null;
   if (deliveryCharge !== null) totalAmount += deliveryCharge;
 
-  // Cash on delivery skips the Razorpay round-trip entirely — there's nothing to
-  // verify, so the order is confirmed immediately, same as a paid order once
-  // verify-payment succeeds. Cash changes hands at delivery, outside the app.
+  // Cash on delivery skips the Razorpay round-trip: there is nothing to verify. The order still
+  // waits for the shop to accept it, exactly like an order paid online ('paid' is the "new, waiting
+  // for the shop" state for both). Cash changes hands at delivery, outside the app. The delivery
+  // opens when the shop accepts, in PATCH /provider/orders/[id].
   if (paymentMethod === 'cod') {
     const order = await prisma.order.create({
       data: {
         elderUserId,
         placedByUserId: auth.userId,
         providerId,
-        status: 'confirmed',
+        status: 'paid',
         paymentMethod: 'cod',
         totalAmount,
         deliveryCharge,
@@ -119,8 +120,6 @@ export async function POST(req: NextRequest) {
         items: { create: orderItemsData },
       },
     });
-    // Accepted at once, so the delivery opens now. A failure here must not lose the order.
-    await openDeliveryJob(order.id).catch((err) => console.error('Opening delivery failed:', err instanceof Error ? err.message : err));
     await notifyShopOfNewOrder(order.id);
     return NextResponse.json(
       { success: true, data: { orderId: order.id, paymentMethod: 'cod', totalAmount, deliveryCharge } },

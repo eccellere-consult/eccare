@@ -206,6 +206,7 @@ const ta: Record<TranslationKey, string> = {
   'elder.orders.noOrders': 'இன்னும் ஆர்டர்கள் இல்லை.',
   'elder.orders.status.pending': 'நிலுவையில்',
   'elder.orders.status.paid': 'செலுத்தப்பட்டது',
+  'elder.orders.status.waitingShop': 'கடையின் ஒப்புதலுக்காகக் காத்திருக்கிறது',
   'elder.orders.status.confirmed': 'உறுதி செய்யப்பட்டது',
   'elder.orders.status.delivered': 'டெலிவரி ஆனது',
   'elder.orders.status.closed': 'முடிந்தது',
