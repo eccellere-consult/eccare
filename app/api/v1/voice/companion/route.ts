@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db';
 import { getAuthUser } from '@/lib/auth';
 import { generateCompanionGreeting } from '@/lib/claude';
 import { getSlotForDate, localTimeToUtcDate, todayIST } from '@/lib/medicine-slots';
+import { appointmentLine, callLine } from '@/lib/companion-lines';
 
 type Suggestion =
   | { type: 'appointment'; message: string }
@@ -49,37 +50,30 @@ export async function GET(req: NextRequest) {
 
   const timeOfDay = getSlotForDate(new Date());
 
+  // The language showing on the elder's screen, when the app sends it (it does after a switch at the
+  // top, which is saved a moment later than it shows); otherwise the saved one.
+  const asked = req.nextUrl.searchParams.get('lang');
+  const language = isSupportedLanguage(asked) ? asked : user.language;
+
   const suggestions: Suggestion[] = [];
 
   const nextAppt = user.appointments[0];
   let apptNote: string | undefined;
   if (nextAppt) {
-    const when = nextAppt.datetime.toLocaleString('en-IN', {
-      timeZone: 'Asia/Kolkata',
-      weekday: 'long',
-      hour: 'numeric',
-      minute: '2-digit',
-    });
     const isToday = nextAppt.datetime.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) === todayIST();
-    const dayWord = isToday ? 'today' : 'soon';
-    const message = `You have an appointment with ${nextAppt.doctorName} ${isToday ? 'today' : 'coming up'} — ${when}.`;
-    suggestions.push({ type: 'appointment', message });
-    apptNote = `They have an appointment with ${nextAppt.doctorName} ${dayWord}.`;
+    suggestions.push({ type: 'appointment', message: appointmentLine(nextAppt.doctorName, nextAppt.datetime, isToday, language) });
+    apptNote = `They have an appointment with ${nextAppt.doctorName} ${isToday ? 'today' : 'soon'}.`;
   }
 
   const callable = user.elderRelations.find((r) => r.caregiverUser.phone);
   if (callable) {
     suggestions.push({
       type: 'call',
-      message: `Would you like to call your ${callable.relationship.toLowerCase()}?`,
+      message: callLine(callable.relationship, language),
       phone: callable.caregiverUser.phone as string,
     });
   }
 
-  // The language showing on the elder's screen, when the app sends it (it does after a switch at the
-  // top, which is saved a moment later than it shows); otherwise the saved one.
-  const asked = req.nextUrl.searchParams.get('lang');
-  const language = isSupportedLanguage(asked) ? asked : user.language;
   const greeting = await generateCompanionGreeting({ name: user.name, timeOfDay, note: apptNote, language, userId: auth.userId });
 
   return NextResponse.json({

@@ -79,6 +79,9 @@ jobs:
       - name: Speech languages (every app language has a locale and a voice; unknown falls back to English)
         run: node --experimental-strip-types --test lib/speech-languages.test.mjs
 
+      - name: Mood-card lines follow the elder's language
+        run: node --experimental-strip-types --test lib/companion-lines.test.mjs
+
       - name: Type check
         run: npm run typecheck
 
