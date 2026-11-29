@@ -14,7 +14,6 @@ import {
   User,
   LayoutDashboard,
   AlertTriangle,
-  UserPlus,
   Kanban,
   Building2,
   Sparkles,
@@ -49,9 +48,12 @@ import { VoiceAssistant } from '@/components/voice-assistant';
 import { ReminderAlerts } from '@/components/reminder-alerts';
 import { MedicineAlerts } from '@/components/medicine-alerts';
 import { SosAlertBanner } from '@/components/sos-alert-banner';
+import { HelpCountdown } from '@/components/sos/help-countdown';
 import { ALL_OFF, type FeatureSwitches } from '@/lib/feature-switches-shared';
 
 export type PortalRole = 'elder' | 'family' | 'admin' | 'provider';
+
+const PORTAL_HOMES = new Set(['/elder', '/family', '/admin', '/provider']);
 
 interface NavItem {
   label: string;
@@ -81,16 +83,17 @@ const NAV_CONFIG: Record<PortalRole, { label: string; items: NavItem[] }> = {
   family: {
     label: 'Family',
     items: [
-      { label: 'Dashboard', href: '/family', icon: LayoutDashboard },
+      // Most-used first: the phone's bottom bar shows the first three, the rest sit under "More".
+      // "Invite elder" is a button on Home, not a menu item of its own.
+      { label: 'Home', href: '/family', icon: LayoutDashboard },
       { label: 'Health', href: '/family/health', icon: HeartPulse },
-      { label: 'Contacts', href: '/family/contacts', icon: Users },
-      { label: 'Community', href: '/community', icon: Building2 },
-      { label: 'Services', href: '/services', icon: Sparkles },
       { label: 'Orders', href: '/family/orders', icon: PackageCheck },
       { label: 'Payments', href: '/family/payments', icon: IndianRupee },
+      { label: 'Contacts', href: '/family/contacts', icon: Users },
+      { label: 'Services', href: '/services', icon: Sparkles },
+      { label: 'Community', href: '/community', icon: Building2 },
       { label: 'Memories', href: '/family/memories', icon: Camera },
       { label: 'SOS History', href: '/family/sos-history', icon: AlertTriangle },
-      { label: 'Invite Elder', href: '/family/invite', icon: UserPlus },
       { label: 'Profile', href: '/family/profile', icon: User },
     ],
   },
@@ -250,7 +253,19 @@ export function AppShell({ role, userName, providerCategory, needsDateOfBirth, f
     providerCategory,
     features,
   );
+  // A portal's own home (/elder, /family, ...) is "here" only on that exact page; otherwise Home lit
+  // up on every page of the portal, alongside the page really open.
+  const isActive = (href: string) => pathname === href || (!PORTAL_HOMES.has(href) && pathname.startsWith(href + '/'));
   const logOutLabel = lang ? t('nav.logOut') : 'Log out';
+
+  // The phone's bottom bar: a few labelled places, then "More" for everything else. An elder's bar
+  // also carries the red Help button, so help is one tap away on every screen.
+  const [helpOpen, setHelpOpen] = useState(false);
+  const barRoom = role === 'elder' ? 3 : 4;
+  const needsMore = navItems.length > barRoom;
+  const barItems = needsMore ? navItems.slice(0, barRoom - (role === 'elder' ? 0 : 1)) : navItems;
+  const moreLabel = lang ? t('nav.more') : 'More';
+  const helpLabel = lang ? t('nav.help') : 'Help';
 
   // A shop sees how many orders are waiting on it, on the Orders link, wherever it is in the portal.
   const hasOrdersLink = role === 'provider' && navItems.some((i) => i.href === '/provider/orders');
@@ -298,22 +313,34 @@ export function AppShell({ role, userName, providerCategory, needsDateOfBirth, f
           <span className="text-2xl font-black text-primary-600">EC</span>
           <span className="hidden text-sm font-semibold text-text-secondary lg:inline">{displayPortalLabel}</span>
         </div>
+        {role === 'elder' && (
+          <div className="p-3 pb-0">
+            <button
+              type="button"
+              onClick={() => setHelpOpen(true)}
+              className="flex w-full flex-col items-center justify-center gap-1 rounded-xl bg-danger-600 px-2 py-3 text-xs font-bold text-white hover:bg-danger-900 lg:flex-row lg:gap-2 lg:text-base"
+            >
+              <AlertTriangle className="h-6 w-6 shrink-0" />
+              {helpLabel}
+            </button>
+          </div>
+        )}
         <nav className="flex flex-1 flex-col gap-1 p-3">
           {navItems.map((item) => {
-            const active = pathname === item.href || pathname.startsWith(item.href + '/');
+            const active = isActive(item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  'flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-colors pointer-coarse:py-4',
+                  'flex flex-col items-center gap-1 rounded-xl px-1 py-3 text-sm font-semibold transition-colors pointer-coarse:py-4 lg:flex-row lg:gap-3 lg:px-3',
                   active
                     ? 'bg-primary-50 text-primary-900'
                     : 'text-text-secondary hover:bg-primary-50 hover:text-primary-900',
                 )}
               >
                 <span className="relative shrink-0"><item.icon className="h-5 w-5" />{waitingBadge(item.href)}</span>
-                <span className="hidden lg:inline">{item.labelKey && lang ? t(item.labelKey) : item.label}</span>
+                <span className="text-center text-[11px] leading-tight lg:text-left lg:text-sm">{item.labelKey && lang ? t(item.labelKey) : item.label}</span>
               </Link>
             );
           })}
@@ -340,13 +367,15 @@ export function AppShell({ role, userName, providerCategory, needsDateOfBirth, f
         </div>
         <div className="flex items-center gap-2">
           <LanguageToggle compact />
-          <button
-            onClick={() => setDrawerOpen(true)}
-            aria-label="Open menu"
-            className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-primary-50"
-          >
-            <Menu className="h-6 w-6 text-text" />
-          </button>
+          {!needsMore && (
+            <button
+              onClick={() => setDrawerOpen(true)}
+              aria-label="Open menu"
+              className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-primary-50"
+            >
+              <Menu className="h-6 w-6 text-text" />
+            </button>
+          )}
         </div>
       </header>
 
@@ -367,7 +396,7 @@ export function AppShell({ role, userName, providerCategory, needsDateOfBirth, f
             </div>
             <nav className="flex flex-col gap-1">
               {navItems.map((item) => {
-                const active = pathname === item.href || pathname.startsWith(item.href + '/');
+                const active = isActive(item.href);
                 return (
                   <Link
                     key={item.href}
@@ -418,14 +447,14 @@ export function AppShell({ role, userName, providerCategory, needsDateOfBirth, f
 
       {/* Mobile bottom nav */}
       <nav className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-border bg-surface py-2 md:hidden">
-        {navItems.slice(0, 4).map((item) => {
-          const active = pathname === item.href || pathname.startsWith(item.href + '/');
+        {barItems.map((item) => {
+          const active = isActive(item.href);
           return (
             <Link
               key={item.href}
               href={item.href}
               className={cn(
-                'flex flex-col items-center gap-1 rounded-xl px-3 py-2 text-xs font-semibold pointer-coarse:py-3',
+                'flex min-w-14 flex-col items-center gap-1 rounded-xl px-2 py-2 text-xs font-semibold pointer-coarse:py-3',
                 active ? 'text-primary-600' : 'text-text-secondary',
               )}
             >
@@ -434,7 +463,33 @@ export function AppShell({ role, userName, providerCategory, needsDateOfBirth, f
             </Link>
           );
         })}
+        {role === 'elder' && (
+          <button
+            type="button"
+            onClick={() => setHelpOpen(true)}
+            className="flex min-w-16 flex-col items-center gap-1 rounded-xl bg-danger-600 px-3 py-2 text-xs font-bold text-white pointer-coarse:py-3"
+          >
+            <AlertTriangle className="h-6 w-6" />
+            {helpLabel}
+          </button>
+        )}
+        {needsMore && (
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Open menu"
+            className={cn(
+              'flex min-w-14 flex-col items-center gap-1 rounded-xl px-2 py-2 text-xs font-semibold pointer-coarse:py-3',
+              barItems.some((i) => isActive(i.href)) ? 'text-text-secondary' : 'text-primary-600',
+            )}
+          >
+            <Menu className="h-6 w-6" />
+            {moreLabel}
+          </button>
+        )}
       </nav>
+
+      {helpOpen && <HelpCountdown onClose={() => setHelpOpen(false)} />}
 
       {role === 'elder' && (
         <>

@@ -63,11 +63,11 @@ export function ReminderAlerts() {
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-50">
             <Bell className="h-5 w-5 text-accent-600" />
           </span>
-          <p className="min-w-0 flex-1 text-sm font-semibold text-text">{r.message}</p>
+          <p className="min-w-0 flex-1 text-base font-semibold text-text">{r.message}</p>
           <button
             onClick={() => dismiss(r.id)}
             aria-label="Dismiss reminder"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-text-secondary hover:bg-primary-50 hover:text-text"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-text-secondary hover:bg-primary-50 hover:text-text"
           >
             <X className="h-5 w-5" />
           </button>

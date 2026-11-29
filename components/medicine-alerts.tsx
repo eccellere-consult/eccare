@@ -168,13 +168,13 @@ export function MedicineAlerts() {
               <Pill className="h-5 w-5 text-danger-600" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold text-text">{r.medication.name} — {r.medication.dosage}</p>
-              {r.medication.instructions && <p className="truncate text-xs text-text-secondary">{r.medication.instructions}</p>}
+              <p className="text-lg font-bold text-text">{r.medication.name} — {r.medication.dosage}</p>
+              {r.medication.instructions && <p className="text-sm text-text-secondary">{r.medication.instructions}</p>}
             </div>
             <button
               onClick={() => quiet(r.id, HIDE_MS)}
               aria-label="Hide for now"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-text-secondary hover:bg-primary-50 hover:text-text"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-text-secondary hover:bg-primary-50 hover:text-text"
             >
               <X className="h-5 w-5" />
             </button>
@@ -183,16 +183,16 @@ export function MedicineAlerts() {
             <button
               onClick={() => act(r.id, 'taken')}
               disabled={actingId === r.id}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-success-600 px-3 py-2 text-sm font-bold text-white disabled:opacity-60"
+              className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-xl bg-success-600 px-3 text-lg font-bold text-white disabled:opacity-60"
             >
-              <Check className="h-4 w-4" /> Taken
+              <Check className="h-6 w-6" /> Taken
             </button>
             <button
               onClick={() => act(r.id, 'snoozed')}
               disabled={actingId === r.id}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-border px-3 py-2 text-sm font-bold text-text disabled:opacity-60"
+              className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-xl border border-border px-3 text-lg font-bold text-text disabled:opacity-60"
             >
-              <Clock className="h-4 w-4" /> Snooze
+              <Clock className="h-6 w-6" /> Later
             </button>
           </div>
         </div>

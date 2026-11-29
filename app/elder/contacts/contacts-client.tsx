@@ -95,10 +95,11 @@ export function ElderContactsClient({ initialContacts }: { initialContacts: Cont
                 </a>
                 <a
                   href={`tel:${contact.phone}`}
-                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-600 text-white hover:bg-primary-900"
+                  className="flex h-14 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary-600 px-5 text-lg font-bold text-white hover:bg-primary-900"
                   aria-label={`Call ${contact.name}`}
                 >
-                  <Phone className="h-5 w-5" />
+                  <Phone className="h-6 w-6" />
+                  {t('common.call')}
                 </a>
                 <button
                   onClick={() => handleRemove(contact.id)}

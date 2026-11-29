@@ -74,6 +74,16 @@ const BASE_TILES: { href: string; labelKey: TranslationKey; subKey: TranslationK
   { href: '/community/settings', labelKey: 'community.hub.tile.settings.label', subKey: 'community.hub.tile.settings.sub', icon: Settings },
 ];
 
+/** What an elder sees first in the community: notices, neighbours, shops, doctors, autos, helplines. */
+const ELDER_FIRST = [
+  '/community/announcements',
+  '/community/directory',
+  '/community/vendors',
+  '/community/doctors',
+  '/community/auto-booking',
+  '/community/helplines',
+];
+
 const MEMBERS_TILE = {
   href: '/community/members',
   labelKey: 'community.hub.tile.members.label' as TranslationKey,
@@ -111,6 +121,7 @@ export function CommunityHubClient() {
   // an elder needs on their own home screen. Fetched separately from community
   // membership since it's the platform role (elder vs caregiver), not a community one.
   const [myRole, setMyRole] = useState<string | null>(null);
+  const [showAllTiles, setShowAllTiles] = useState(false);
   useEffect(() => {
     fetch('/api/v1/auth/me', { credentials: 'include' })
       .then((r) => r.json())
@@ -251,23 +262,47 @@ export function CommunityHubClient() {
         )}
       </Card>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {(membership.role === 'member' ? BASE_TILES : [...BASE_TILES, MEMBERS_TILE, FEES_TILE])
-          .filter((tile) => myRole !== 'elder' || tile.href !== '/community/accounts')
-          .map(({ href, labelKey, subKey, icon: Icon }) => (
-          <Link key={href} href={href}>
-            <Card className="flex h-full items-center gap-4 p-5 transition-shadow hover:shadow-md">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-50">
-                <Icon className="h-6 w-6 text-primary-600" />
-              </span>
-              <span>
-                <span className="block font-bold text-text">{t(labelKey)}</span>
-                <span className="block text-sm text-text-secondary">{t(subKey)}</span>
-              </span>
-            </Card>
-          </Link>
-        ))}
-      </div>
+      {(() => {
+        const all = (membership.role === 'member' ? BASE_TILES : [...BASE_TILES, MEMBERS_TILE, FEES_TILE]).filter(
+          (tile) => myRole !== 'elder' || tile.href !== '/community/accounts',
+        );
+        // An elder first sees the six places used most; everything else is one tap away under
+        // "More". Nothing is removed. Family members and others see the full list as before.
+        const first = myRole === 'elder' ? ELDER_FIRST.map((href) => all.find((x) => x.href === href)).filter((x) => x !== undefined) : all;
+        const rest = all.filter((x) => !first.includes(x));
+        const grid = (tiles: typeof all) => (
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {tiles.map(({ href, labelKey, subKey, icon: Icon }) => (
+              <Link key={href} href={href}>
+                <Card className="flex h-full items-center gap-4 p-5 transition-shadow hover:shadow-md">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-50">
+                    <Icon className="h-6 w-6 text-primary-600" />
+                  </span>
+                  <span>
+                    <span className="block text-lg font-bold text-text">{t(labelKey)}</span>
+                    <span className="block text-sm text-text-secondary">{t(subKey)}</span>
+                  </span>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        );
+        return (
+          <>
+            {grid(first)}
+            {rest.length > 0 && !showAllTiles && (
+              <button
+                type="button"
+                onClick={() => setShowAllTiles(true)}
+                className="mt-4 flex min-h-14 w-full items-center justify-center rounded-2xl border border-border bg-surface text-lg font-bold text-primary-600"
+              >
+                {t('nav.more')} ({rest.length})
+              </button>
+            )}
+            {rest.length > 0 && showAllTiles && grid(rest)}
+          </>
+        );
+      })()}
     </div>
   );
 }

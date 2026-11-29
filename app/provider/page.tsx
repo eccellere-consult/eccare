@@ -1,7 +1,8 @@
 import Link from 'next/link';
-import { Store, Inbox, CalendarClock, Car, Scale, Home, Bike, UserCheck, ChevronRight, type LucideIcon } from 'lucide-react';
+import { Store, CalendarClock, Car, Scale, Home, Bike, UserCheck, ChevronRight, Package, PackageCheck, ShieldCheck, Clock, type LucideIcon } from 'lucide-react';
 import { prisma } from '@/lib/db';
 import { getServerUser } from '@/lib/server-session';
+import { getFeatureSwitches } from '@/lib/feature-switches';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ProviderProfileClient } from './provider-profile-client';
@@ -26,14 +27,13 @@ const CATEGORY_PAGES: { category: string; href: string; label: string; descripti
 ];
 
 /**
- * Provider landing page.
+ * Provider home: what needs doing first, the forms second.
  *
- * The full provider experience (ServiceRequest booking + assignment workflow) is
- * Phase C and genuinely isn't built yet — registration, a profile, and admin
- * verification are. Rather than show a fake dashboard of empty widgets, this states
- * plainly what a provider can do today and what's coming — a provider who sees
- * invented "0 requests" panels would reasonably assume the request system works and
- * that nobody is booking them.
+ * The top of the page answers "what should I do now?": for a shop, its orders (with how many are
+ * waiting) and its catalogue; for other kinds of provider, the one page built for them. Business
+ * details, community listing and account settings are still here, folded away under headings a
+ * provider opens when wanted, so a shopkeeper no longer scrolls past seventeen form fields to reach
+ * their orders.
  */
 export default async function ProviderHomePage() {
   const user = await getServerUser();
@@ -50,7 +50,24 @@ export default async function ProviderHomePage() {
       ])
     : [[], null];
 
-  const categoryPage = CATEGORY_PAGES.find((c) => c.category === provider?.category);
+  const features = await getFeatureSwitches();
+  const categoryPage = CATEGORY_PAGES.find(
+    (c) => c.category === provider?.category && (c.category !== 'home_care_staff' || features.careStaff),
+  );
+  // Same rule as the menu (components/app-shell.tsx): every category without a page of its own
+  // sells from a catalogue and receives orders.
+  const isShop = Boolean(provider) && !CATEGORY_PAGES.some((c) => c.category === provider?.category);
+  const [newOrders, toPack, itemCount] =
+    provider && isShop
+      ? await Promise.all([
+          prisma.order.count({ where: { providerId: provider.id, status: 'paid' } }),
+          prisma.order.count({ where: { providerId: provider.id, status: 'confirmed' } }),
+          prisma.catalogItem.count({ where: { providerId: provider.id } }),
+        ])
+      : [0, 0, 0];
+  const waiting = newOrders + toPack;
+  const fold = 'rounded-2xl border border-border bg-surface';
+  const foldTitle = 'flex min-h-14 cursor-pointer items-center px-4 text-lg font-bold text-text';
 
   return (
     <div>
@@ -60,21 +77,54 @@ export default async function ProviderHomePage() {
       <p className="mt-1 text-text-secondary">Your service provider account on EC.</p>
 
       {provider && (
-        <div className="mt-6">
-          <ProviderProfileClient
-            initial={{
-              ...provider,
-              featuredUntil: provider.featuredUntil?.toISOString() ?? null,
-              lat: provider.lat?.toString() ?? null,
-              lng: provider.lng?.toString() ?? null,
-            }}
-          />
-        </div>
+        <p className={`mt-4 flex items-center gap-2 rounded-xl px-4 py-3 font-semibold ${provider.verificationStatus === 'verified' ? 'bg-success-50 text-success-600' : 'bg-accent-50 text-accent-900'}`}>
+          {provider.verificationStatus === 'verified' ? <ShieldCheck className="h-5 w-5 shrink-0" /> : <Clock className="h-5 w-5 shrink-0" />}
+          {provider.verificationStatus === 'verified'
+            ? 'EC has verified your business.'
+            : provider.verificationStatus === 'rejected'
+              ? 'EC could not verify your business. Open "Your business details" below to see why.'
+              : 'EC is checking your business. You can set everything up while you wait.'}
+        </p>
       )}
 
-      {provider && (
-        <div className="mt-6">
-          <CommunityRequestsClient />
+      {isShop && (
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <Link href="/provider/orders">
+            <Card className={`h-full transition-shadow hover:shadow-md ${waiting > 0 ? 'border-2 border-accent-600 bg-accent-50' : ''}`}>
+              <CardContent className="flex items-center gap-4 py-6">
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-surface">
+                  <PackageCheck className="h-7 w-7 text-primary-600" />
+                </span>
+                <div className="flex-1">
+                  <p className="text-xl font-bold text-text">Orders</p>
+                  <p className="text-text-secondary">
+                    {newOrders > 0
+                      ? `${newOrders === 1 ? '1 new order' : `${newOrders} new orders`} to accept`
+                      : toPack > 0
+                        ? `${toPack} to pack and hand over`
+                        : 'Nothing waiting right now'}
+                  </p>
+                </div>
+                <ChevronRight className="h-6 w-6 shrink-0 text-text-secondary" />
+              </CardContent>
+            </Card>
+          </Link>
+          <Link href="/provider/catalog">
+            <Card className="h-full transition-shadow hover:shadow-md">
+              <CardContent className="flex items-center gap-4 py-6">
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary-50">
+                  <Package className="h-7 w-7 text-primary-600" />
+                </span>
+                <div className="flex-1">
+                  <p className="text-xl font-bold text-text">Your items</p>
+                  <p className="text-text-secondary">
+                    {itemCount === 0 ? 'Add your first item with a photo' : `${itemCount === 1 ? '1 item' : `${itemCount} items`} on sale`}
+                  </p>
+                </div>
+                <ChevronRight className="h-6 w-6 shrink-0 text-text-secondary" />
+              </CardContent>
+            </Card>
+          </Link>
         </div>
       )}
 
@@ -95,13 +145,43 @@ export default async function ProviderHomePage() {
         </Link>
       )}
 
-      <div className="mt-6">
+      <h2 className="mt-10 text-lg font-bold text-text">Settings</h2>
+      <div className="mt-3 flex flex-col gap-3">
+        {/* Open until EC has verified the business: a new provider's first job is to fill this in. */}
+        <details className={fold} open={provider?.verificationStatus !== 'verified'}>
+          <summary className={foldTitle}>Your business details</summary>
+      {provider && (
+        <div className="p-4 pt-0">
+          <ProviderProfileClient
+            initial={{
+              ...provider,
+              featuredUntil: provider.featuredUntil?.toISOString() ?? null,
+              lat: provider.lat?.toString() ?? null,
+              lng: provider.lng?.toString() ?? null,
+            }}
+          />
+        </div>
+      )}
+        </details>
+        <details className={fold}>
+          <summary className={foldTitle}>Join a community</summary>
+      {provider && (
+        <div className="p-4 pt-0">
+          <CommunityRequestsClient />
+        </div>
+      )}
+        </details>
+        <details className={fold}>
+          <summary className={foldTitle}>Your account and password</summary>
+      <div className="p-4 pt-0">
         <ProviderAccountClient
           initial={{ name: user?.name ?? '', email: user?.email ?? null, phone: user?.phone ?? null }}
         />
       </div>
-
-      <h2 className="mt-8 text-lg font-bold text-text">Your listings</h2>
+        </details>
+        <details className={fold}>
+          <summary className={foldTitle}>Where you are listed</summary>
+          <div className="p-4 pt-0">
       {listings.length === 0 ? (
         <Card className="mt-3">
           <CardContent className="py-10 text-center text-text-secondary">
@@ -132,20 +212,9 @@ export default async function ProviderHomePage() {
           ))}
         </div>
       )}
-
-      <Card className="mt-8 border-accent-100 bg-accent-50">
-        <CardContent className="flex items-start gap-4 pt-6">
-          <Inbox className="h-6 w-6 shrink-0 text-accent-600" />
-          <div>
-            <p className="font-bold text-text">Booking requests are coming</p>
-            <p className="mt-1 text-sm text-text-secondary">
-              Accepting and managing service requests from residents is not available yet. For now,
-              residents contact you directly using the phone number in their community&rsquo;s vendor
-              directory.
-            </p>
           </div>
-        </CardContent>
-      </Card>
+        </details>
+      </div>
     </div>
   );
 }

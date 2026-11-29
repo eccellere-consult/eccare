@@ -113,19 +113,6 @@ export function FamilyDashboardElderCard({
         </Link>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-4 text-sm text-text-secondary">
-          {phone && (
-            <a href={`tel:${phone}`} className="flex min-h-11 items-center gap-1.5 rounded-xl bg-primary-50 px-3 font-semibold text-primary-900">
-              <Phone className="h-4 w-4" />
-              Call {phone}
-            </a>
-          )}
-          <span className="flex items-center gap-1.5">
-            <Clock className="h-4 w-4" />
-            Connected {connectedSince}
-          </span>
-        </div>
-
         {loading ? (
           <p className="text-sm text-text-secondary">Loading…</p>
         ) : failed || !status ? (
@@ -141,16 +128,18 @@ export function FamilyDashboardElderCard({
           <>
             <div
               role="status"
-              className={`flex flex-wrap items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ${
+              className={`flex flex-col gap-3 rounded-xl px-3 py-3 text-base font-semibold sm:flex-row sm:items-center ${
                 status.level === 'alert' ? 'bg-danger-50 text-danger-900' : status.level === 'watch' ? 'bg-accent-50 text-accent-900' : 'bg-success-50 text-success-900'
               }`}
             >
-              {status.level === 'ok' ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <AlertTriangle className="h-4 w-4 shrink-0" />}
-              <span className="flex-1">
+              <span className="flex flex-1 items-start gap-2">
+                {status.level === 'ok' ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" /> : <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />}
+                <span>
                 {status.kind === 'sos_open' && `Needs help now. SOS at ${sosTime(status.sos.createdAt)}, not answered yet.`}
                 {status.kind === 'sos_handled' && `SOS at ${sosTime(status.sos.createdAt)}. Someone is on it.`}
                 {status.kind === 'medicines_missed' && `${status.missed === 1 ? '1 medicine' : `${status.missed} medicines`} missed today.`}
                 {status.kind === 'all_clear' && 'All clear'}
+                </span>
               </span>
               {(status.kind === 'sos_open' || status.kind === 'sos_handled') && (
                 <Button variant="outline" disabled={closing} onClick={() => markSafe(status.sos.id)}>
@@ -193,6 +182,19 @@ export function FamilyDashboardElderCard({
             </div>
           </>
         )}
+        <div className="flex flex-wrap items-center gap-4 text-sm text-text-secondary">
+          {phone && (
+            <a href={`tel:${phone}`} className="flex min-h-11 items-center gap-1.5 rounded-xl bg-primary-50 px-3 font-semibold text-primary-900">
+              <Phone className="h-4 w-4" />
+              Call {phone}
+            </a>
+          )}
+          <span className="flex items-center gap-1.5">
+            <Clock className="h-4 w-4" />
+            Connected {connectedSince}
+          </span>
+        </div>
+
       </CardContent>
     </Card>
   );
