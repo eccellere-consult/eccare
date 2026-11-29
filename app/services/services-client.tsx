@@ -168,15 +168,15 @@ export function ServicesClient({
 
       <Link href="/services/elder-care" className="mt-6 block">
         <Card className="border-accent-100 bg-accent-50 transition-shadow hover:shadow-md">
-          <CardContent className="flex items-center gap-4 pt-6">
+          <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-6">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface">
               <HeartHandshake className="h-6 w-6 text-accent-600" />
             </span>
-            <div className="flex-1">
+            <div className="min-w-0 flex-1 basis-36">
               <p className="font-bold text-text">{t('services.elderCare.t')}</p>
               <p className="text-sm text-text-secondary">{t('services.elderCare.s')}</p>
             </div>
-            <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary" />
+            <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary max-[340px]:hidden" />
           </CardContent>
         </Card>
       </Link>
@@ -184,15 +184,15 @@ export function ServicesClient({
       {features.careStaff && (
         <Link href="/services/home-staff" className="mt-4 block">
           <Card className="border-primary-100 bg-primary-50 transition-shadow hover:shadow-md">
-            <CardContent className="flex items-center gap-4 pt-6">
+            <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-6">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface">
                 <UserCheck className="h-6 w-6 text-primary-600" />
               </span>
-              <div className="flex-1">
+              <div className="min-w-0 flex-1 basis-36">
                 <p className="font-bold text-text">{t('services.homeStaff.t')}</p>
                 <p className="text-sm text-text-secondary">{t('services.homeStaff.s')}</p>
               </div>
-              <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary" />
+              <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary max-[340px]:hidden" />
             </CardContent>
           </Card>
         </Link>
@@ -200,45 +200,45 @@ export function ServicesClient({
 
       <Link href={`/services/advisory${elderParam}`} className="mt-4 block">
         <Card className="border-border bg-surface transition-shadow hover:shadow-md">
-          <CardContent className="flex items-center gap-4 pt-6">
+          <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-6">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-50">
               <Scale className="h-6 w-6 text-primary-600" />
             </span>
-            <div className="flex-1">
+            <div className="min-w-0 flex-1 basis-36">
               <p className="font-bold text-text">{t('services.advisory.t')}</p>
               <p className="text-sm text-text-secondary">{t('services.advisory.s')}</p>
             </div>
-            <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary" />
+            <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary max-[340px]:hidden" />
           </CardContent>
         </Card>
       </Link>
 
       <Link href={`/services/bill-pay${elderParam}`} className="mt-4 block">
         <Card className="border-border bg-surface transition-shadow hover:shadow-md">
-          <CardContent className="flex items-center gap-4 pt-6">
+          <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-6">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-50">
               <Zap className="h-6 w-6 text-primary-600" />
             </span>
-            <div className="flex-1">
+            <div className="min-w-0 flex-1 basis-36">
               <p className="font-bold text-text">{t('services.billPay.t')}</p>
               <p className="text-sm text-text-secondary">{t('services.billPay.s')}</p>
             </div>
-            <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary" />
+            <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary max-[340px]:hidden" />
           </CardContent>
         </Card>
       </Link>
 
       <Link href={`/services/property-management${elderParam}`} className="mt-4 block">
         <Card className="border-border bg-surface transition-shadow hover:shadow-md">
-          <CardContent className="flex items-center gap-4 pt-6">
+          <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-6">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-50">
               <Wrench className="h-6 w-6 text-primary-600" />
             </span>
-            <div className="flex-1">
+            <div className="min-w-0 flex-1 basis-36">
               <p className="font-bold text-text">{t('services.property.t')}</p>
               <p className="text-sm text-text-secondary">{t('services.property.s')}</p>
             </div>
-            <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary" />
+            <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary max-[340px]:hidden" />
           </CardContent>
         </Card>
       </Link>
@@ -253,45 +253,45 @@ export function ServicesClient({
           toggle on /community itself is the relevant switch, not this link. */}
       <Link href="/community/vendors" className="mt-4 block">
         <Card className="border-border bg-surface transition-shadow hover:shadow-md">
-          <CardContent className="flex items-center gap-4 pt-6">
+          <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-6">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-50">
               <Store className="h-6 w-6 text-primary-600" />
             </span>
-            <div className="flex-1">
+            <div className="min-w-0 flex-1 basis-36">
               <p className="font-bold text-text">{t('services.vendors.t')}</p>
               <p className="text-sm text-text-secondary">{t('services.vendors.s')}</p>
             </div>
-            <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary" />
+            <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary max-[340px]:hidden" />
           </CardContent>
         </Card>
       </Link>
 
       <Link href="/community/doctors" className="mt-4 block">
         <Card className="border-border bg-surface transition-shadow hover:shadow-md">
-          <CardContent className="flex items-center gap-4 pt-6">
+          <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-6">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-50">
               <Stethoscope className="h-6 w-6 text-primary-600" />
             </span>
-            <div className="flex-1">
+            <div className="min-w-0 flex-1 basis-36">
               <p className="font-bold text-text">{t('services.doctors.t')}</p>
               <p className="text-sm text-text-secondary">{t('services.doctors.s')}</p>
             </div>
-            <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary" />
+            <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary max-[340px]:hidden" />
           </CardContent>
         </Card>
       </Link>
 
       <Link href="/community/auto-booking" className="mt-4 block">
         <Card className="border-border bg-surface transition-shadow hover:shadow-md">
-          <CardContent className="flex items-center gap-4 pt-6">
+          <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-6">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-50">
               <Car className="h-6 w-6 text-primary-600" />
             </span>
-            <div className="flex-1">
+            <div className="min-w-0 flex-1 basis-36">
               <p className="font-bold text-text">{t('services.auto.t')}</p>
               <p className="text-sm text-text-secondary">{t('services.auto.s')}</p>
             </div>
-            <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary" />
+            <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary max-[340px]:hidden" />
           </CardContent>
         </Card>
       </Link>
@@ -302,30 +302,30 @@ export function ServicesClient({
           different thing, so it needed a different name to avoid confusion. */}
       <Link href="/community/home-services" className="mt-4 block">
         <Card className="border-border bg-surface transition-shadow hover:shadow-md">
-          <CardContent className="flex items-center gap-4 pt-6">
+          <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-6">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-50">
               <Hammer className="h-6 w-6 text-primary-600" />
             </span>
-            <div className="flex-1">
+            <div className="min-w-0 flex-1 basis-36">
               <p className="font-bold text-text">{t('services.maintenance.t')}</p>
               <p className="text-sm text-text-secondary">{t('services.maintenance.s')}</p>
             </div>
-            <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary" />
+            <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary max-[340px]:hidden" />
           </CardContent>
         </Card>
       </Link>
 
       <Link href="/rentals" className="mt-4 block">
         <Card className="border-border bg-surface transition-shadow hover:shadow-md">
-          <CardContent className="flex items-center gap-4 pt-6">
+          <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-6">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-50">
               <HomeIcon className="h-6 w-6 text-primary-600" />
             </span>
-            <div className="flex-1">
+            <div className="min-w-0 flex-1 basis-36">
               <p className="font-bold text-text">{t('services.rentals.t')}</p>
               <p className="text-sm text-text-secondary">{t('services.rentals.s')}</p>
             </div>
-            <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary" />
+            <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary max-[340px]:hidden" />
           </CardContent>
         </Card>
       </Link>
@@ -333,15 +333,15 @@ export function ServicesClient({
       {role !== 'elder' && (
         <Link href="/services/safety" className="mt-4 block">
           <Card className="border-border bg-surface transition-shadow hover:shadow-md">
-            <CardContent className="flex items-center gap-4 pt-6">
+            <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-6">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-50">
                 <ShieldCheck className="h-6 w-6 text-primary-600" />
               </span>
-              <div className="flex-1">
+              <div className="min-w-0 flex-1 basis-36">
                 <p className="font-bold text-text">Home Safety & Security</p>
                 <p className="text-sm text-text-secondary">Cameras, video chat, fall & gas sensors, smart access — coming soon</p>
               </div>
-              <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary" />
+              <ChevronRight className="h-5 w-5 shrink-0 text-text-secondary max-[340px]:hidden" />
             </CardContent>
           </Card>
         </Link>

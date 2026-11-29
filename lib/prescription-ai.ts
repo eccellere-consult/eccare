@@ -1,3 +1,4 @@
+import { groqClient, groqVisionModel, isGroqConfigured } from '@/lib/groq';
 import Anthropic from '@anthropic-ai/sdk';
 import OpenAI from 'openai';
 import { AI_CAPABILITIES, anthropicUsage, openAiUsage, trackAiCall, type AiCallHandle } from '@/lib/aiops';
@@ -187,6 +188,30 @@ async function extractWithGrok(
   return parseExtraction(text);
 }
 
+async function extractWithGroq(
+  imageBase64: string,
+  mediaType: MediaType,
+  call?: AiCallHandle,
+): Promise<PrescriptionExtraction> {
+  const dataUrl = `data:${mediaType};base64,${imageBase64}`;
+  const response = await groqClient().chat.completions.create({
+    model: groqVisionModel(),
+    max_tokens: 2048,
+    messages: [
+      {
+        role: 'user',
+        content: [
+          { type: 'image_url', image_url: { url: dataUrl } },
+          { type: 'text', text: buildExtractionPrompt(new Date().toISOString().split('T')[0]) },
+        ],
+      },
+    ],
+  });
+  call?.setUsage(openAiUsage(response)); // technical numbers only, for the AI Control Tower
+  const text = response.choices[0]?.message?.content ?? '';
+  return parseExtraction(text);
+}
+
 type Provider = {
   name: string;
   /** How this provider and model are named in the AI Control Tower. */
@@ -199,6 +224,10 @@ const PROVIDERS: Provider[] = [
   { name: 'anthropic', report: { provider: 'anthropic', model: 'claude-sonnet-5' }, available: () => !!process.env.ANTHROPIC_API_KEY, extract: extractWithAnthropic },
   { name: 'openai', report: { provider: 'openai', model: 'gpt-4o' }, available: () => !!process.env.OPENAI_API_KEY, extract: extractWithOpenAI },
   { name: 'grok', report: { provider: 'xai', model: 'grok-4.5' }, available: () => !!process.env.XAI_API_KEY, extract: extractWithGrok },
+  // Last on purpose. A misread medicine or dose is a safety matter, and the three above are the ones
+  // this reading has been tried with; Groq is here so a reading is still possible when they are all
+  // unavailable. The person confirms every medicine before anything is saved, whichever one read it.
+  { name: 'groq', report: { provider: 'groq', model: groqVisionModel() }, available: isGroqConfigured, extract: extractWithGroq },
 ];
 
 // The website host cuts a request off after about a minute and then shows a blank 500, so

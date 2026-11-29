@@ -166,7 +166,7 @@ export function EmergencyContactPicker({
                 <div key={row.key} className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="truncate font-semibold text-text">{row.name}</p>
+                      <p className="break-words font-semibold text-text">{row.name}</p>
                       <p className="text-xs text-text-secondary">{row.phone}</p>
                     </div>
                     {row.status === 'added' ? (
@@ -243,7 +243,7 @@ export function EmergencyContactPicker({
                         className="h-5 w-5 rounded border-border"
                       />
                       <Users className="h-4 w-4 shrink-0 text-text-secondary" />
-                      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-text">{c.name}</span>
+                      <span className="min-w-0 flex-1 break-words text-sm font-semibold text-text">{c.name}</span>
                       <span className="shrink-0 text-xs text-text-secondary">{c.phone}</span>
                     </label>
                   ))}

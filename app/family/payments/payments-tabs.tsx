@@ -23,7 +23,7 @@ export function PaymentsTabs({
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-text">Pay</h1>
+      <h1 className="text-2xl font-bold text-text">Payments</h1>
       <p className="mt-1 text-text-secondary">
         {isSelf ? 'Your own association fees and household bills.' : "Association fees and household bills for this elder's home."}
       </p>

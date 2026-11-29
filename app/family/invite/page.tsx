@@ -12,8 +12,6 @@ import { SUPPORTED_LANGUAGES } from '@/lib/i18n/languages';
 import { DateOfBirthField } from '@/components/dob-field';
 import { checkDateOfBirth, ELDER_AGE, DOB_ERROR_MESSAGES } from '@/lib/age';
 
-const RELATIONSHIPS = ['Daughter', 'Son', 'Daughter-in-law', 'Son-in-law', 'Spouse', 'Grandchild'];
-
 export default function InviteElderPage() {
   const router = useRouter();
   const [phone, setPhone] = useState('');
@@ -21,8 +19,6 @@ export default function InviteElderPage() {
   const [name, setName] = useState('');
   const [dob, setDob] = useState('');
   const [relationship, setRelationship] = useState('');
-  // "Other" opens a box to type a relationship that is not one of the buttons.
-  const [otherRelationship, setOtherRelationship] = useState(false);
   const [language, setLanguage] = useState('en');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -136,48 +132,6 @@ export default function InviteElderPage() {
               />
             </div>
             <div className="flex flex-col gap-2">
-              <Label>You are their</Label>
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Your relationship to them">
-                {RELATIONSHIPS.map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    aria-pressed={!otherRelationship && relationship === r}
-                    onClick={() => { setOtherRelationship(false); setRelationship(r); }}
-                    className={`min-h-11 rounded-full border px-4 text-base font-semibold ${
-                      !otherRelationship && relationship === r ? 'border-primary-600 bg-primary-600 text-white' : 'border-border bg-surface text-text'
-                    }`}
-                  >
-                    {r}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  aria-pressed={otherRelationship}
-                  onClick={() => { setOtherRelationship(true); setRelationship(''); }}
-                  className={`min-h-11 rounded-full border px-4 text-base font-semibold ${
-                    otherRelationship ? 'border-primary-600 bg-primary-600 text-white' : 'border-border bg-surface text-text'
-                  }`}
-                >
-                  Other
-                </button>
-              </div>
-              {otherRelationship && (
-                <Input
-                  id="relationship"
-                  aria-label="Your relationship to them"
-                  value={relationship}
-                  onChange={(e) => setRelationship(e.target.value)}
-                  placeholder="Type your relationship, for example Niece"
-                />
-              )}
-            </div>
-
-            {/* Not needed to send the invite; kept out of the way until wanted. */}
-            <details className="rounded-xl border border-border p-3">
-              <summary className="min-h-11 cursor-pointer py-2 font-semibold text-text">More options: email and language</summary>
-              <div className="mt-3 flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
               <Label htmlFor="email">Elder's email address (optional)</Label>
               <Input
                 id="email"
@@ -187,8 +141,17 @@ export default function InviteElderPage() {
                 placeholder="raj.sharma@example.com"
               />
               <p className="text-xs text-text-secondary">
-                Only needed if they will sign in with email, not their phone number.
+                Enter at least a phone number or an email — whichever they'll use to create their EC account.
               </p>
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="relationship">Your relationship to them</Label>
+              <Input
+                id="relationship"
+                value={relationship}
+                onChange={(e) => setRelationship(e.target.value)}
+                placeholder="Daughter"
+              />
             </div>
             <div className="flex flex-col gap-2">
               <Label htmlFor="language">Preferred language</Label>
@@ -208,9 +171,6 @@ export default function InviteElderPage() {
                 Their app will already be set to this language from their very first login.
               </p>
             </div>
-
-              </div>
-            </details>
 
             {error && <p className="text-sm text-danger-600">{error}</p>}
             {success && <p className="text-sm text-success-600">Invite sent — redirecting...</p>}

@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import OpenAI from 'openai';
+import { groqClient, groqVisionModel, isGroqConfigured } from './groq.ts';
 import { AI_CAPABILITIES, anthropicUsage, openAiUsage, trackAiCall, type AiCallHandle, type AiCapability } from './aiops.ts';
 
 /**
@@ -186,6 +187,20 @@ const PROVIDERS: { name: string; report: { provider: string; model: string }; av
     available: () => !!process.env.XAI_API_KEY,
     run: (b64, mt, prompt, max, call) =>
       askOpenAiCompatible(new OpenAI({ apiKey: process.env.XAI_API_KEY, baseURL: 'https://api.x.ai/v1' }), 'grok-4.5', b64, mt, prompt, max, call),
+  },
+  {
+    name: 'groq',
+    report: { provider: 'groq', model: groqVisionModel() },
+    available: isGroqConfigured,
+    run: async (b64, mt, prompt, max, call) => {
+      const response = await groqClient().chat.completions.create({
+        model: groqVisionModel(),
+        max_tokens: max,
+        messages: [{ role: 'user', content: [{ type: 'image_url', image_url: { url: `data:${mt};base64,${b64}` } }, { type: 'text', text: prompt }] }],
+      });
+      call?.setUsage(openAiUsage(response));
+      return response.choices[0]?.message?.content ?? '';
+    },
   },
 ];
 

@@ -12,6 +12,7 @@ import {
   Home,
   Users,
   User,
+  UserPlus,
   LayoutDashboard,
   AlertTriangle,
   Kanban,
@@ -83,17 +84,16 @@ const NAV_CONFIG: Record<PortalRole, { label: string; items: NavItem[] }> = {
   family: {
     label: 'Family',
     items: [
-      // Most-used first: the phone's bottom bar shows the first three, the rest sit under "More".
-      // "Invite elder" is a button on Home, not a menu item of its own.
-      { label: 'Home', href: '/family', icon: LayoutDashboard },
+      { label: 'Dashboard', href: '/family', icon: LayoutDashboard },
       { label: 'Health', href: '/family/health', icon: HeartPulse },
+      { label: 'Contacts', href: '/family/contacts', icon: Users },
+      { label: 'Community', href: '/community', icon: Building2 },
+      { label: 'Services', href: '/services', icon: Sparkles },
       { label: 'Orders', href: '/family/orders', icon: PackageCheck },
       { label: 'Payments', href: '/family/payments', icon: IndianRupee },
-      { label: 'Contacts', href: '/family/contacts', icon: Users },
-      { label: 'Services', href: '/services', icon: Sparkles },
-      { label: 'Community', href: '/community', icon: Building2 },
       { label: 'Memories', href: '/family/memories', icon: Camera },
       { label: 'SOS History', href: '/family/sos-history', icon: AlertTriangle },
+      { label: 'Invite Elder', href: '/family/invite', icon: UserPlus },
       { label: 'Profile', href: '/family/profile', icon: User },
     ],
   },
@@ -258,13 +258,12 @@ export function AppShell({ role, userName, providerCategory, needsDateOfBirth, f
   const isActive = (href: string) => pathname === href || (!PORTAL_HOMES.has(href) && pathname.startsWith(href + '/'));
   const logOutLabel = lang ? t('nav.logOut') : 'Log out';
 
-  // The phone's bottom bar: a few labelled places, then "More" for everything else. An elder's bar
-  // is Home, Contacts, Health, Community and More. The red Help button is not in the bar: it sits
-  // at the top of every elder screen, so help is still one tap away and the bar keeps Community.
+  // The phone's bottom bar. Family, shops and admin: the first four places, with the menu button at
+  // the top right for the rest, as it always was. An elder's bar is Home, Contacts, Health, Community
+  // and a labelled "More"; the red Help button sits at the top of every elder screen.
   const [helpOpen, setHelpOpen] = useState(false);
-  const barRoom = role === 'elder' ? 5 : 4;
-  const needsMore = navItems.length > barRoom;
-  const barItems = needsMore ? navItems.slice(0, barRoom - 1) : navItems;
+  const needsMore = role === 'elder' && navItems.length > 5;
+  const barItems = navItems.slice(0, 4);
   const moreLabel = lang ? t('nav.more') : 'More';
   const helpLabel = lang ? t('nav.help') : 'Help';
 
@@ -361,13 +360,14 @@ export function AppShell({ role, userName, providerCategory, needsDateOfBirth, f
       </aside>
 
       {/* Mobile top bar */}
-      <header className="flex h-16 items-center justify-between border-b border-border bg-surface px-4 md:hidden">
-        <div className="flex min-w-0 items-center gap-2">
+      <header className="flex min-h-16 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-border bg-surface px-4 py-2 md:hidden">
+        {/* An elder's top bar also holds the Help button, so on a phone the portal name sits under
+            the EC mark, small, where it always fits. */}
+        <div className={cn('flex min-w-0', role === 'elder' ? 'flex-col leading-none sm:flex-row sm:items-center sm:gap-2' : 'items-center gap-2')}>
           <span className="text-xl font-black text-primary-600">EC</span>
-          {/* On a phone an elder's top bar gives this room to the Help button. */}
-          <span className={cn('text-sm font-semibold text-text-secondary', role === 'elder' && 'hidden sm:inline')}>{displayPortalLabel}</span>
+          <span className={cn('font-semibold text-text-secondary', role === 'elder' ? 'break-words text-[11px] leading-tight sm:text-sm' : 'text-sm')}>{displayPortalLabel}</span>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
           {role === 'elder' && (
             <button
               type="button"

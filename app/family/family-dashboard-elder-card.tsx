@@ -113,6 +113,19 @@ export function FamilyDashboardElderCard({
         </Link>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-4 text-sm text-text-secondary">
+          {phone && (
+            <a href={`tel:${phone}`} className="flex min-h-11 items-center gap-1.5 rounded-xl bg-primary-50 px-3 font-semibold text-primary-900">
+              <Phone className="h-4 w-4" />
+              Call {phone}
+            </a>
+          )}
+          <span className="flex items-center gap-1.5">
+            <Clock className="h-4 w-4" />
+            Connected {connectedSince}
+          </span>
+        </div>
+
         {loading ? (
           <p className="text-sm text-text-secondary">Loading…</p>
         ) : failed || !status ? (
@@ -182,19 +195,6 @@ export function FamilyDashboardElderCard({
             </div>
           </>
         )}
-        <div className="flex flex-wrap items-center gap-4 text-sm text-text-secondary">
-          {phone && (
-            <a href={`tel:${phone}`} className="flex min-h-11 items-center gap-1.5 rounded-xl bg-primary-50 px-3 font-semibold text-primary-900">
-              <Phone className="h-4 w-4" />
-              Call {phone}
-            </a>
-          )}
-          <span className="flex items-center gap-1.5">
-            <Clock className="h-4 w-4" />
-            Connected {connectedSince}
-          </span>
-        </div>
-
       </CardContent>
     </Card>
   );

@@ -54,7 +54,7 @@ export function ReminderStack() {
 
   if (total === 0 && !notice) return null;
 
-  const big = 'flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-lg font-bold disabled:opacity-60';
+  const big = 'flex min-h-12 min-w-0 flex-1 basis-28 text-center items-center justify-center gap-2 rounded-xl px-3 text-lg font-bold disabled:opacity-60';
   const close = 'flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-text-secondary hover:bg-primary-50 hover:text-text';
 
   return (
@@ -91,7 +91,7 @@ export function ReminderStack() {
                   <X className="h-5 w-5" />
                 </button>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button onClick={() => medicines.act(medicine.id, 'taken')} disabled={medicines.actingId === medicine.id} className={`${big} bg-success-600 text-white`}>
                   <Check className="h-6 w-6" /> {t('reminder.taken')}
                 </button>

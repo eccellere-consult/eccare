@@ -28,7 +28,7 @@ export default async function FamilyDashboard() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-text">Your family</h1>
-          <p className="mt-1 text-text-secondary">How your elders are doing today.</p>
+          <p className="mt-1 text-text-secondary">Elders you're connected with on EC.</p>
         </div>
         <Button asChild>
           <Link href="/family/invite">
@@ -48,11 +48,18 @@ export default async function FamilyDashboard() {
               Your free trial ends {subscription.trialEndsAt.toLocaleDateString()}.
             </p>
             <Button asChild size="sm" variant="outline">
-              <Link href="/pricing">See plans</Link>
+              <Link href="/family/payments">Manage billing</Link>
             </Button>
           </CardContent>
         </Card>
       )}
+
+      {/* The caregiver's own emergency actions — mirrors the elder's home hub,
+          not per-elder (a caregiver can be at risk too, and this always acts
+          as "the caller" already). */}
+      <div className="mt-6">
+        <EmergencyActions />
+      </div>
 
       {relations.length === 0 ? (
         <Card className="mt-6">
@@ -100,11 +107,6 @@ export default async function FamilyDashboard() {
           )}
         </div>
       )}
-      {/* The caregiver's own emergency buttons. Below the parents on purpose: this screen's first job
-          is to answer "is my parent OK?". */}
-      <div className="mt-8 border-t border-border pt-6">
-        <EmergencyActions compact />
-      </div>
     </div>
   );
 }

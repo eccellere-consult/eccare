@@ -85,7 +85,7 @@ export function CompanionCard() {
   return (
     <Card className="border-accent-100 bg-accent-50">
       <CardContent className="py-5">
-        <div className="flex items-start gap-3">
+        <div className="flex flex-col gap-2 min-[380px]:flex-row min-[380px]:items-start min-[380px]:gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface">
             <Sparkles className="h-5 w-5 text-accent-600" />
           </span>
