@@ -1,9 +1,9 @@
-import en, { type TranslationKey } from './dictionaries/en';
-import hi from './dictionaries/hi';
-import kn from './dictionaries/kn';
-import ml from './dictionaries/ml';
-import ta from './dictionaries/ta';
-import te from './dictionaries/te';
+import en, { type TranslationKey } from './dictionaries/en.ts';
+import hi from './dictionaries/hi.ts';
+import kn from './dictionaries/kn.ts';
+import ml from './dictionaries/ml.ts';
+import ta from './dictionaries/ta.ts';
+import te from './dictionaries/te.ts';
 
 const DICTIONARIES: Record<string, Record<TranslationKey, string>> = { en, hi, kn, ml, ta, te };
 
