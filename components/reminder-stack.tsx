@@ -32,7 +32,7 @@ export function ReminderStack() {
 
   if (total === 0 && !notice) return null;
 
-  const big = 'flex min-h-14 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-lg font-bold disabled:opacity-60';
+  const big = 'flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-lg font-bold disabled:opacity-60';
   const close = 'flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-text-secondary hover:bg-primary-50 hover:text-text';
 
   return (
@@ -45,9 +45,12 @@ export function ReminderStack() {
       )}
 
       {(medicine || other) && (
-        <div className={`flex w-full max-w-md flex-col gap-2 rounded-2xl border-2 bg-surface px-4 py-3 shadow-xl ${medicine ? 'border-danger-600' : 'border-accent-600'}`}>
+        <div className={`flex w-full max-w-md flex-col gap-1.5 rounded-2xl border-2 bg-surface px-4 py-2.5 shadow-xl ${medicine ? 'border-danger-600' : 'border-accent-600'}`}>
           {total > 1 && (
-            <p className="text-sm font-bold text-text-secondary">{t('reminder.count').replace('{n}', '1').replace('{total}', String(total))}</p>
+            <p className="flex flex-wrap justify-between gap-x-3 text-sm font-bold text-text-secondary">
+              <span>{t('reminder.count').replace('{n}', '1').replace('{total}', String(total))}</span>
+              <span className="text-primary-600">{t(total === 2 ? 'reminder.oneMore' : 'reminder.more').replace('{n}', String(total - 1))}</span>
+            </p>
           )}
 
           {medicine && (
@@ -57,7 +60,7 @@ export function ReminderStack() {
                   <Pill className="h-5 w-5 text-danger-600" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-lg font-bold text-text">
+                  <p className="text-lg font-bold leading-snug text-text">
                     {medicine.medication.name} — {medicine.medication.dosage}
                   </p>
                   {medicine.medication.instructions && <p className="text-sm text-text-secondary">{medicine.medication.instructions}</p>}
@@ -91,11 +94,6 @@ export function ReminderStack() {
             </>
           )}
 
-          {total > 1 && (
-            <p className="text-center text-base font-semibold text-primary-600">
-              {t(total === 2 ? 'reminder.oneMore' : 'reminder.more').replace('{n}', String(total - 1))}
-            </p>
-          )}
         </div>
       )}
     </div>
