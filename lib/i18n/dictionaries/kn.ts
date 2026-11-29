@@ -124,6 +124,7 @@ const kn: Record<TranslationKey, string> = {
   'elder.orders.status.delivered': 'ವಿತರಿಸಲಾಗಿದೆ',
   'elder.orders.status.closed': 'ಮುಚ್ಚಲಾಗಿದೆ',
   'elder.orders.status.cancelled': 'ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ',
+  'elder.orders.refunded': 'ನೀವು ಪಾವತಿಸಿದ ವಿಧಾನಕ್ಕೇ ನಿಮ್ಮ ಹಣವನ್ನು ಮರುಪಾವತಿಸಲಾಗುತ್ತಿದೆ. ಇದಕ್ಕೆ 5 ರಿಂದ 7 ದಿನಗಳು ಬೇಕಾಗಬಹುದು.',
   'elder.orders.confirmReceived': 'ಸ್ವೀಕೃತಿ ದೃಢೀಕರಿಸಿ',
   'elder.orders.delivery.waiting': "ಡೆಲಿವರಿ ಪಾಲುದಾರರನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ",
   'elder.orders.delivery.accepted': "{name} ನಿಮ್ಮ ಆರ್ಡರ್ ತೆಗೆದುಕೊಳ್ಳುತ್ತಾರೆ",

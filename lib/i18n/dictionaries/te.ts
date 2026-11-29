@@ -114,6 +114,7 @@ const te: Record<TranslationKey, string> = {
   'elder.orders.status.delivered': 'డెలివరీ అయింది',
   'elder.orders.status.closed': 'ముగిసింది',
   'elder.orders.status.cancelled': 'రద్దయింది',
+  'elder.orders.refunded': 'మీరు చెల్లించిన పద్ధతికే మీ డబ్బు తిరిగి పంపబడుతోంది. దీనికి 5 నుండి 7 రోజులు పట్టవచ్చు.',
   'elder.orders.confirmReceived': 'అందినట్లు నిర్ధారించు',
   'elder.orders.delivery.waiting': "డెలివరీ భాగస్వామి కోసం వెతుకుతున్నాం",
   'elder.orders.delivery.accepted': "{name} మీ ఆర్డర్ తీసుకువస్తారు",

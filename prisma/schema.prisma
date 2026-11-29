@@ -2668,6 +2668,10 @@ model Order {
   deliveryCharge         Decimal?     @db.Decimal(10, 2)
   platformFeeAmount      Decimal?     @db.Decimal(10, 2)
   netAmountForProvider   Decimal?     @db.Decimal(10, 2)
+  // Set when a paid order is declined by the shop and the customer's money is sent back
+  // (Razorpay refund id). Null = no refund was made for this order.
+  refundId          String?
+  refundedAt        DateTime?
   createdAt         DateTime    @default(now())
   updatedAt         DateTime    @updatedAt
 

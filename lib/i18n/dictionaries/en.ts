@@ -127,6 +127,7 @@ const en = {
   'elder.orders.status.delivered': 'delivered',
   'elder.orders.status.closed': 'closed',
   'elder.orders.status.cancelled': 'cancelled',
+  'elder.orders.refunded': 'Your money is being refunded to the way you paid. It can take 5 to 7 days.',
   'elder.orders.confirmReceived': 'Confirm received',
   'elder.orders.delivery.waiting': "Looking for a delivery partner",
   'elder.orders.delivery.accepted': "{name} will pick up your order",

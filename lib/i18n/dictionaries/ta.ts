@@ -114,6 +114,7 @@ const ta: Record<TranslationKey, string> = {
   'elder.orders.status.delivered': 'டெலிவரி ஆனது',
   'elder.orders.status.closed': 'முடிந்தது',
   'elder.orders.status.cancelled': 'ரத்து செய்யப்பட்டது',
+  'elder.orders.refunded': 'நீங்கள் பணம் செலுத்திய அதே வழியில் உங்கள் பணம் திருப்பி அளிக்கப்படுகிறது. இதற்கு 5 முதல் 7 நாட்கள் ஆகலாம்.',
   'elder.orders.confirmReceived': 'பெற்றதை உறுதி செய்',
   'elder.orders.delivery.waiting': "டெலிவரி பங்குதாரரைத் தேடுகிறோம்",
   'elder.orders.delivery.accepted': "{name} உங்கள் ஆர்டரை எடுத்து வருவார்",

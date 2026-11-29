@@ -170,7 +170,7 @@ function OrderCard({
         {o.status === 'paid' && declining && (
           <div className="mt-4 rounded-xl border border-danger-600/30 bg-danger-50 p-3">
             <p className="font-semibold text-danger-900">
-              Decline this order? {o.paymentMethod === 'cod' ? '' : `The customer has already paid ₹${o.totalAmount}. `}This cannot be undone.
+              Decline this order? {o.paymentMethod === 'cod' ? '' : `The customer has paid ₹${o.totalAmount}. It is refunded to them in full. `}This cannot be undone.
             </p>
             <div className="mt-3 grid grid-cols-2 gap-3">
               <Button className="h-12" variant="outline" disabled={busy} onClick={() => setDeclining(false)}>
@@ -248,7 +248,7 @@ export default function ProviderOrdersPage() {
 
   const cashReceived = (id: string) => act(id, () => api(`/provider/orders/${id}/cash-received`, { method: 'POST' }), 'Cash marked as received.');
 
-  const DONE_LINE = { confirmed: 'Order accepted. Please pack it.', delivered: 'Marked as delivered.', cancelled: 'Order declined.' } as const;
+  const DONE_LINE = { confirmed: 'Order accepted. Please pack it.', delivered: 'Marked as delivered.', cancelled: "Order declined. If the customer paid online, their money is being refunded." } as const;
   const decide = (id: string, status: 'confirmed' | 'delivered' | 'cancelled') =>
     act(
       id,

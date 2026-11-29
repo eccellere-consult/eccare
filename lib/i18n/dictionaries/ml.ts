@@ -124,6 +124,7 @@ const ml: Record<TranslationKey, string> = {
   'elder.orders.status.delivered': 'ഡെലിവർ ചെയ്തു',
   'elder.orders.status.closed': 'അടച്ചു',
   'elder.orders.status.cancelled': 'റദ്ദാക്കി',
+  'elder.orders.refunded': 'നിങ്ങൾ പണമടച്ച അതേ വഴിയിലേക്ക് നിങ്ങളുടെ പണം തിരികെ നൽകുന്നു. ഇതിന് 5 മുതൽ 7 ദിവസം വരെ എടുക്കാം.',
   'elder.orders.confirmReceived': 'ലഭിച്ചത് സ്ഥിരീകരിക്കുക',
   'elder.orders.delivery.waiting': "ഡെലിവറി പങ്കാളിയെ തിരയുന്നു",
   'elder.orders.delivery.accepted': "{name} നിങ്ങളുടെ ഓർഡർ എടുക്കാൻ പോകുന്നു",

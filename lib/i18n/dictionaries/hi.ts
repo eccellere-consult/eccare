@@ -124,6 +124,7 @@ const hi: Record<TranslationKey, string> = {
   'elder.orders.status.delivered': 'डिलीवर हुआ',
   'elder.orders.status.closed': 'बंद',
   'elder.orders.status.cancelled': 'रद्द',
+  'elder.orders.refunded': 'आपके पैसे उसी तरीके से वापस किए जा रहे हैं जिससे आपने भुगतान किया था। इसमें 5 से 7 दिन लग सकते हैं।',
   'elder.orders.confirmReceived': 'प्राप्ति की पुष्टि करें',
   'elder.orders.delivery.waiting': "डिलीवरी साथी ढूँढ रहे हैं",
   'elder.orders.delivery.accepted': "{name} आपका सामान लेने जाएँगे",
