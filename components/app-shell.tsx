@@ -454,6 +454,9 @@ export function AppShell({ role, userName, providerCategory, needsDateOfBirth, f
             <Link href="/terms" className="hover:text-primary-600 hover:underline">Terms &amp; Conditions</Link>
             <Link href="/privacy" className="hover:text-primary-600 hover:underline">Privacy Policy</Link>
           </footer>
+          {/* Room at the very end of an elder's page, so its last button can always be scrolled clear
+              of Arya's floating button and of a reminder card when one is showing. */}
+          {role === 'elder' && <div aria-hidden style={{ height: 'calc(6rem + var(--reminder-space, 0px))' }} />}
         </div>
       </main>
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { Bell, Check, Clock, Pill, X } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { t as translate, type TranslationKey } from '@/lib/i18n/dictionary';
@@ -24,6 +25,27 @@ export function ReminderStack() {
   const medicines = useMedicineReminders();
   const voice = useVoiceReminders();
 
+  // The card floats over the bottom of the page. So that nothing under it is ever out of reach (the
+  // last button on a screen could not be scrolled clear of it), the card tells the page how tall it
+  // is, and the page leaves that much empty room at its end (--reminder-space, used in app-shell).
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = document.documentElement;
+    const el = box.current;
+    if (!el) {
+      root.style.removeProperty('--reminder-space');
+      return;
+    }
+    const tell = () => root.style.setProperty('--reminder-space', `${Math.ceil(el.getBoundingClientRect().height)}px`);
+    tell();
+    const watch = new ResizeObserver(tell);
+    watch.observe(el);
+    return () => {
+      watch.disconnect();
+      root.style.removeProperty('--reminder-space');
+    };
+  });
+
   const total = medicines.queue.length + voice.queue.length;
   const medicine = medicines.queue[0];
   const other = medicine ? undefined : voice.queue[0];
@@ -37,7 +59,7 @@ export function ReminderStack() {
 
   return (
     // bottom-20 on a phone clears the fixed bottom bar; the card never reaches the top of the screen.
-    <div className="fixed inset-x-0 bottom-20 z-50 flex flex-col items-center gap-2 p-3 md:bottom-4" aria-live="polite">
+    <div ref={box} className="fixed inset-x-0 bottom-20 z-50 flex flex-col items-center gap-2 p-3 md:bottom-4" aria-live="polite">
       {notice && (
         <p role="status" className="w-full max-w-md rounded-xl border border-accent-100 bg-accent-50 px-4 py-2 text-base font-semibold text-accent-900 shadow-lg">
           {notice}
