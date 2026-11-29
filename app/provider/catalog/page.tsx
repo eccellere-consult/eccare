@@ -524,7 +524,7 @@ export default function ProviderCatalogPage() {
                   )}
                 </div>
                 <CardContent className="flex flex-col gap-2 p-3">
-                  <p className="line-clamp-2 min-h-[2.5rem] text-sm font-bold text-text">{item.name}</p>
+                  <p className="min-h-[2.5rem] break-words text-sm font-bold text-text">{item.name}</p>
                   <p className="text-base font-bold text-primary-900">₹{Number(item.price).toLocaleString('en-IN')}</p>
                   {item.category && <Badge variant="muted" className="w-fit">{item.category}</Badge>}
                   {/* Two controls only. The stock switch is the one a shop uses daily; everything else
@@ -535,9 +535,9 @@ export default function ProviderCatalogPage() {
                     aria-checked={item.inStock}
                     aria-label={`${item.name}: in stock`}
                     onClick={() => toggleStock(item)}
-                    className="mt-1 flex min-h-12 w-full items-center justify-between gap-2 text-left"
+                    className="mt-1 flex min-h-12 w-full flex-wrap items-center justify-between gap-x-2 gap-y-1 text-left"
                   >
-                    <span className="text-base font-bold text-text">{item.inStock ? 'In stock' : 'Out of stock'}</span>
+                    <span className="whitespace-nowrap text-base font-bold text-text">{item.inStock ? 'In stock' : 'Out of stock'}</span>
                     <span className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors ${item.inStock ? 'bg-primary-600' : 'bg-border'}`}>
                       <span className={`inline-block h-6 w-6 rounded-full bg-white shadow transition-transform ${item.inStock ? 'translate-x-7' : 'translate-x-1'}`} />
                     </span>
