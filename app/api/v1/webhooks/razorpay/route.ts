@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
+import { notifyShopOfNewOrder } from '@/lib/order-alerts';
 import { verifyWebhookSignature } from '@/lib/razorpay';
 import { getPlatformFeePercent, computePlatformFee } from '@/lib/platform-settings';
 
@@ -39,6 +40,7 @@ export async function POST(req: NextRequest) {
           where: { id: order.id },
           data: { status: 'paid', razorpayPaymentId, paidAt: new Date(), platformFeeAmount, netAmountForProvider },
         });
+        await notifyShopOfNewOrder(order.id);
       }
     }
   }

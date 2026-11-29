@@ -30,6 +30,7 @@ const ml: Record<TranslationKey, string> = {
   'elder.home.hello': 'നമസ്കാരം,',
   'elder.home.subtitle': 'നിങ്ങൾക്ക് എന്താണ് വേണ്ടത്?',
   'elder.home.inviteConnectAs': 'നിങ്ങളുമായി ഇങ്ങനെ ബന്ധപ്പെടാൻ ആഗ്രഹിക്കുന്നു:',
+  'elder.home.inviteFailed': 'ഇത് സേവ് ആയില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.',
   'elder.home.callFamily': 'കുടുംബത്തെ വിളിക്കുക',
   'elder.home.callFamilySub': 'നിങ്ങളുടെ സേവ് ചെയ്ത കോൺടാക്റ്റുകളിലേക്ക് എത്തുക',
   'elder.home.emergencyTitle': 'അടിയന്തരാവസ്ഥ',

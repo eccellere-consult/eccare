@@ -30,6 +30,7 @@ const kn: Record<TranslationKey, string> = {
   'elder.home.hello': 'ನಮಸ್ಕಾರ,',
   'elder.home.subtitle': 'ನಿಮಗೆ ಏನು ಬೇಕು?',
   'elder.home.inviteConnectAs': 'ನಿಮ್ಮೊಂದಿಗೆ ಈ ರೀತಿ ಸಂಪರ್ಕ ಸಾಧಿಸಲು ಬಯಸುತ್ತಾರೆ:',
+  'elder.home.inviteFailed': 'ಇದು ಉಳಿಯಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
   'elder.home.callFamily': 'ಕುಟುಂಬಕ್ಕೆ ಕರೆ ಮಾಡಿ',
   'elder.home.callFamilySub': 'ನಿಮ್ಮ ಉಳಿಸಿದ ಸಂಪರ್ಕಗಳನ್ನು ತಲುಪಿ',
   'elder.home.emergencyTitle': 'ತುರ್ತು',

@@ -30,6 +30,7 @@ const hi: Record<TranslationKey, string> = {
   'elder.home.hello': 'नमस्ते,',
   'elder.home.subtitle': 'आपको क्या चाहिए?',
   'elder.home.inviteConnectAs': 'आपसे इस रूप में जुड़ना चाहते हैं:',
+  'elder.home.inviteFailed': 'यह सेव नहीं हुआ। कृपया फिर से कोशिश करें।',
   'elder.home.callFamily': 'परिवार को कॉल करें',
   'elder.home.callFamilySub': 'अपने सहेजे गए संपर्कों तक पहुंचें',
   'elder.home.emergencyTitle': 'आपातकाल',

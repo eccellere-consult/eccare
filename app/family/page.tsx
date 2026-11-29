@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmergencyActions } from '@/components/emergency-actions';
 import { FamilyDashboardElderCard } from './family-dashboard-elder-card';
+import { PendingInviteActions } from './pending-invite-actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -92,13 +93,14 @@ export default async function FamilyDashboard() {
                     <CardTitle>{rel.elderUser.name}</CardTitle>
                     <CardDescription>{rel.relationship}</CardDescription>
                   </div>
-                  <Badge variant="muted">Pending</Badge>
+                  <Badge variant="muted">{rel.inviteStatus === 'declined' ? 'Declined' : 'Waiting for them'}</Badge>
                 </CardHeader>
-                <CardContent className="flex items-center gap-4 text-sm text-text-secondary">
+                <CardContent className="flex flex-col gap-3 text-sm text-text-secondary">
                   <span className="flex items-center gap-1.5">
                     <Clock className="h-4 w-4" />
                     Invited {rel.createdAt.toLocaleDateString()}
                   </span>
+                  <PendingInviteActions inviteId={rel.id} elderName={rel.elderUser.name} elderPhone={rel.elderUser.phone} />
                 </CardContent>
               </Card>
             ),

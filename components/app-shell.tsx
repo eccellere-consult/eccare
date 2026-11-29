@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DemoLockBanner } from '@/components/demo-lock-banner';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -252,6 +252,38 @@ export function AppShell({ role, userName, providerCategory, needsDateOfBirth, f
   );
   const logOutLabel = lang ? t('nav.logOut') : 'Log out';
 
+  // A shop sees how many orders are waiting on it, on the Orders link, wherever it is in the portal.
+  const hasOrdersLink = role === 'provider' && navItems.some((i) => i.href === '/provider/orders');
+  const [ordersWaiting, setOrdersWaiting] = useState(0);
+  useEffect(() => {
+    if (!hasOrdersLink) return;
+    let stopped = false;
+    const check = () => {
+      if (document.visibilityState !== 'visible') return;
+      fetch('/api/v1/provider/orders/waiting', { credentials: 'include' })
+        .then((r) => r.json())
+        .then((j) => {
+          if (!stopped && j?.success) setOrdersWaiting((j.data.newOrders ?? 0) + (j.data.toPack ?? 0));
+        })
+        .catch(() => {});
+    };
+    check();
+    const timer = setInterval(check, 30_000);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [hasOrdersLink, pathname]);
+  const waitingBadge = (href: string) =>
+    href === '/provider/orders' && ordersWaiting > 0 ? (
+      <span
+        aria-label={`${ordersWaiting} waiting`}
+        className="absolute -right-2 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger-600 px-1 text-xs font-bold text-white"
+      >
+        {ordersWaiting}
+      </span>
+    ) : null;
+
   async function handleLogout() {
     await fetch('/api/v1/auth/logout', { method: 'POST' });
     router.push('/login');
@@ -280,7 +312,7 @@ export function AppShell({ role, userName, providerCategory, needsDateOfBirth, f
                     : 'text-text-secondary hover:bg-primary-50 hover:text-primary-900',
                 )}
               >
-                <item.icon className="h-5 w-5 shrink-0" />
+                <span className="relative shrink-0"><item.icon className="h-5 w-5" />{waitingBadge(item.href)}</span>
                 <span className="hidden lg:inline">{item.labelKey && lang ? t(item.labelKey) : item.label}</span>
               </Link>
             );
@@ -397,7 +429,7 @@ export function AppShell({ role, userName, providerCategory, needsDateOfBirth, f
                 active ? 'text-primary-600' : 'text-text-secondary',
               )}
             >
-              <item.icon className="h-6 w-6" />
+              <span className="relative"><item.icon className="h-6 w-6" />{waitingBadge(item.href)}</span>
               {item.labelKey && lang ? t(item.labelKey) : item.label}
             </Link>
           );

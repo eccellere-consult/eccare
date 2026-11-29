@@ -53,13 +53,25 @@ export function ElderHomeClient({
   const lang = useLanguage();
   const t = (key: TranslationKey) => translate(key, lang?.language ?? 'en');
 
+  const [inviteFailed, setInviteFailed] = useState(false);
+
   async function respondToInvite(id: string, action: 'accept' | 'decline') {
-    await fetch(`/api/v1/family/invites/${id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action }),
-    });
-    setPendingInvites((prev) => prev.filter((i) => i.id !== id));
+    setInviteFailed(false);
+    try {
+      const res = await fetch(`/api/v1/family/invites/${id}`, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || json?.success === false) throw new Error();
+      // Only take the invite off the screen once it has really been saved.
+      setPendingInvites((prev) => prev.filter((i) => i.id !== id));
+      if (action === 'accept') router.refresh();
+    } catch {
+      setInviteFailed(true);
+    }
   }
 
   return (
@@ -89,16 +101,21 @@ export function ElderHomeClient({
                   {invite.caregiverUser.name} {t('elder.home.inviteConnectAs')} {invite.relationship.toLowerCase()}.
                 </p>
                 <div className="flex gap-2">
-                  <Button size="sm" onClick={() => respondToInvite(invite.id, 'accept')}>
+                  <Button onClick={() => respondToInvite(invite.id, 'accept')}>
                     {t('common.accept')}
                   </Button>
-                  <Button size="sm" variant="outline" onClick={() => respondToInvite(invite.id, 'decline')}>
+                  <Button variant="outline" onClick={() => respondToInvite(invite.id, 'decline')}>
                     {t('common.decline')}
                   </Button>
                 </div>
               </CardContent>
             </Card>
           ))}
+          {inviteFailed && (
+            <p className="rounded-xl bg-danger-50 px-4 py-3 font-semibold text-danger-900" role="alert">
+              {t('elder.home.inviteFailed')}
+            </p>
+          )}
         </div>
       )}
 

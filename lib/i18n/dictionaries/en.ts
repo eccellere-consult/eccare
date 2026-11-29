@@ -33,6 +33,7 @@ const en = {
   'elder.home.hello': 'Hello,',
   'elder.home.subtitle': 'What do you need?',
   'elder.home.inviteConnectAs': 'wants to connect as your',
+  'elder.home.inviteFailed': 'That did not save. Please try again.',
   'elder.home.callFamily': 'Call Family',
   'elder.home.callFamilySub': 'Reach your saved contacts',
   'elder.home.emergencyTitle': 'Emergency',

@@ -69,7 +69,7 @@ export function SosEventsList({ events }: { events: SosEvent[] }) {
               )}
             </div>
             <Badge variant={event.status === 'resolved' ? 'success' : event.status === 'acknowledged' ? 'accent' : 'danger'}>
-              {event.status === 'acknowledged' ? 'someone is on it' : event.status}
+              {event.status === 'acknowledged' ? 'Someone is on it' : event.status === 'resolved' ? 'Safe now' : 'Not answered'}
             </Badge>
           </CardContent>
         </Card>

@@ -28,6 +28,7 @@ const ta: Record<TranslationKey, string> = {
   'elder.home.hello': 'வணக்கம்,',
   'elder.home.subtitle': 'உங்களுக்கு என்ன வேண்டும்?',
   'elder.home.inviteConnectAs': 'உங்களுடன் இணைய விரும்புகிறார், உறவு:',
+  'elder.home.inviteFailed': 'இது சேமிக்கப்படவில்லை. மீண்டும் முயற்சிக்கவும்.',
   'elder.home.callFamily': 'குடும்பத்தை அழை',
   'elder.home.callFamilySub': 'சேமித்த தொடர்புகளை அழையுங்கள்',
   'elder.home.emergencyTitle': 'அவசரம்',

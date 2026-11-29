@@ -121,6 +121,17 @@ export default function FamilyHealthPage({
   }, [isSelf]);
 
   const elderId = isSelf ? selfId : rawElderId;
+
+  // A "view only" caregiver is not shown Add, Edit, Pause or Delete: the server refuses them anyway.
+  // Hidden until the answer is known, so the buttons never flash up and vanish.
+  const [canManage, setCanManage] = useState(isSelf);
+  useEffect(() => {
+    if (isSelf) return;
+    fetch(`/api/v1/family/access/${rawElderId}`, { credentials: 'include' })
+      .then((r) => r.json())
+      .then((j) => setCanManage(Boolean(j?.success && j.data?.canManageMeds)))
+      .catch(() => setCanManage(false));
+  }, [isSelf, rawElderId]);
   const qs = `?elderUserId=${elderId ?? ''}`;
 
   // &all=1 — without it, GET /medications defaults to isActive-only, so a paused
@@ -436,9 +447,13 @@ export default function FamilyHealthPage({
           <h2 className="flex items-center gap-2 text-lg font-bold text-text">
             <Pill className="h-5 w-5 text-primary-600" /> Medications
           </h2>
-          <Button size="sm" onClick={() => setActiveForm(activeForm === 'medications' ? null : 'medications')}>
-            <Plus className="h-4 w-4" /> Add
-          </Button>
+          {canManage ? (
+            <Button onClick={() => setActiveForm(activeForm === 'medications' ? null : 'medications')}>
+              <Plus className="h-4 w-4" /> Add
+            </Button>
+          ) : (
+            <Badge variant="muted">View only</Badge>
+          )}
         </div>
 
         {activeForm === 'medications' && (
@@ -548,7 +563,7 @@ export default function FamilyHealthPage({
                         </p>
                       )}
                     </div>
-                    <div className="flex shrink-0 flex-col gap-2">
+                    {canManage && <div className="flex shrink-0 flex-col gap-2">
                       <Button size="sm" variant="outline" onClick={() => startEditMed(m)}>
                         Edit
                       </Button>
@@ -564,7 +579,7 @@ export default function FamilyHealthPage({
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
-                    </div>
+                    </div>}
                   </CardContent>
                 </Card>
               ),
@@ -659,9 +674,11 @@ export default function FamilyHealthPage({
           <h2 className="flex items-center gap-2 text-lg font-bold text-text">
             <Video className="h-5 w-5 text-primary-600" /> Videos & music
           </h2>
-          <Button size="sm" onClick={() => setActiveForm(activeForm === 'media' ? null : 'media')}>
-            <Plus className="h-4 w-4" /> Add
-          </Button>
+          {canManage && (
+            <Button onClick={() => setActiveForm(activeForm === 'media' ? null : 'media')}>
+              <Plus className="h-4 w-4" /> Add
+            </Button>
+          )}
         </div>
 
         {activeForm === 'media' && (
@@ -717,9 +734,11 @@ export default function FamilyHealthPage({
                     <p className="mt-1 truncate font-bold text-text">{link.title}</p>
                     {link.description && <p className="truncate text-sm text-text-secondary">{link.description}</p>}
                   </div>
-                  <Button size="sm" variant="outline" onClick={() => removeMediaLink(link.id)}>
-                    Remove
-                  </Button>
+                  {canManage && (
+                    <Button size="sm" variant="outline" onClick={() => removeMediaLink(link.id)}>
+                      Remove
+                    </Button>
+                  )}
                 </CardContent>
               </Card>
             ))}

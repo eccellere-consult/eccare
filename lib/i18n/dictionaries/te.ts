@@ -28,6 +28,7 @@ const te: Record<TranslationKey, string> = {
   'elder.home.hello': 'నమస్కారం,',
   'elder.home.subtitle': 'మీకు ఏం కావాలి?',
   'elder.home.inviteConnectAs': 'మీతో కలవాలనుకుంటున్నారు, బంధం:',
+  'elder.home.inviteFailed': 'ఇది సేవ్ కాలేదు. దయచేసి మళ్లీ ప్రయత్నించండి.',
   'elder.home.callFamily': 'కుటుంబానికి కాల్ చేయి',
   'elder.home.callFamilySub': 'సేవ్ చేసిన కాంటాక్ట్‌లకు కాల్ చేయండి',
   'elder.home.emergencyTitle': 'అత్యవసరం',

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getAuthUser, toSafeUser } from '@/lib/auth';
 import { canAccessElder } from '@/lib/family-access';
+import { localTimeToUtcDate, todayIST } from '@/lib/medicine-slots';
 
 export async function GET(
   req: NextRequest,
@@ -25,10 +26,10 @@ export async function GET(
     );
   }
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
+  // "Today" is the elder's day in India, the same day the reminders themselves are made for. The
+  // server's own midnight (UTC on the host) cut the day in the wrong place.
+  const today = localTimeToUtcDate(todayIST(), '00:00');
+  const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
 
   const [elder, recentSos, todayReminders, medications, appointments] =
     await Promise.all([

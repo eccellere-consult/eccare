@@ -40,7 +40,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const requiredCurrentStatus = ALLOWED_TRANSITIONS[parsed.data.status];
   if (order.status !== requiredCurrentStatus) {
-    return fail('INVALID_STATE', `Only a ${requiredCurrentStatus} order can be moved to ${parsed.data.status}.`, 409);
+    return fail('INVALID_STATE', 'This order has already moved on. The list has been refreshed; please check it again.', 409);
   }
 
   // An order an EC delivery partner is bringing is marked delivered by the partner at the door
