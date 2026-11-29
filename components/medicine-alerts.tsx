@@ -1,11 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Pill, X, Check, Clock } from 'lucide-react';
 import { speak } from '@/lib/speech';
 import { playMedicineBeep } from '@/lib/beep';
 
-interface DueMedicationReminder {
+export interface DueMedicationReminder {
   id: string;
   scheduledAt: string;
   status: 'pending' | 'taken' | 'missed' | 'snoozed';
@@ -54,9 +53,8 @@ function writeQuiet(q: Quiet) {
  *  (already self-healing/idempotent, generates today's reminders on read)
  *  while the elder's tab is open, and plays an actual beep — not just the
  *  spoken TTS reminder-alerts.tsx uses — the moment a reminder's scheduledAt
- *  has passed and it's still pending. Mount next to ReminderAlerts, same
- *  elder-only gating. */
-export function MedicineAlerts() {
+ *  has passed and it's still pending. Shown by components/reminder-stack.tsx. */
+export function useMedicineReminders() {
   const [queue, setQueue] = useState<DueMedicationReminder[]>([]);
   const [notice, setNotice] = useState('');
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -133,70 +131,13 @@ export function MedicineAlerts() {
     } catch {
       // Not saved: stay quiet for a while, then ask again, and say so plainly.
       quiet(id, SNOOZE_MS);
-      setNotice(
-        status === 'taken'
-          ? 'We could not save that just now. We will remind you again in 15 minutes.'
-          : 'We could not save the snooze, but we will ask again in 15 minutes.',
-      );
+      // The words are chosen by the stack, in the elder's language.
+      setNotice(status === 'taken' ? 'taken_not_saved' : 'later_not_saved');
       window.setTimeout(() => setNotice(''), 8000);
     } finally {
       setActingId(null);
     }
   }
 
-  if (queue.length === 0 && !notice) return null;
-
-  return (
-    // Bottom-anchored, not top — components/reminder-alerts.tsx already owns
-    // the top of the screen for voice-created reminders; both can be due at
-    // once and shouldn't visually collide. bottom-20 on mobile clears the
-    // fixed bottom tab bar (app-shell.tsx, z-40, md:hidden) the same way
-    // VoiceAssistant's own floating button already does.
-    <div className="fixed inset-x-0 bottom-20 z-50 flex flex-col items-center gap-2 p-3 md:bottom-4">
-      {notice && (
-        <p role="status" className="w-full max-w-md rounded-xl border border-accent-100 bg-accent-50 px-4 py-2 text-sm font-semibold text-accent-900 shadow-lg">
-          {notice}
-        </p>
-      )}
-      {queue.map((r) => (
-        <div
-          key={r.id}
-          className="flex w-full max-w-md flex-col gap-2 rounded-2xl border-2 border-danger-600 bg-surface px-4 py-3 shadow-xl"
-        >
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-danger-50">
-              <Pill className="h-5 w-5 text-danger-600" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-lg font-bold text-text">{r.medication.name} — {r.medication.dosage}</p>
-              {r.medication.instructions && <p className="text-sm text-text-secondary">{r.medication.instructions}</p>}
-            </div>
-            <button
-              onClick={() => quiet(r.id, HIDE_MS)}
-              aria-label="Hide for now"
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-text-secondary hover:bg-primary-50 hover:text-text"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-          <div className="flex gap-2">
-            <button
-              onClick={() => act(r.id, 'taken')}
-              disabled={actingId === r.id}
-              className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-xl bg-success-600 px-3 text-lg font-bold text-white disabled:opacity-60"
-            >
-              <Check className="h-6 w-6" /> Taken
-            </button>
-            <button
-              onClick={() => act(r.id, 'snoozed')}
-              disabled={actingId === r.id}
-              className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-xl border border-border px-3 text-lg font-bold text-text disabled:opacity-60"
-            >
-              <Clock className="h-6 w-6" /> Later
-            </button>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
+  return { queue, notice, act, hide: (id: string) => quiet(id, HIDE_MS), actingId };
 }

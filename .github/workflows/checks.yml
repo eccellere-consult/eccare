@@ -76,6 +76,9 @@ jobs:
       - name: Shop earnings (goods only, India day, cancelled orders never counted)
         run: node --experimental-strip-types --test lib/shop-earnings.test.mjs
 
+      - name: Speech languages (every app language has a locale and a voice; unknown falls back to English)
+        run: node --experimental-strip-types --test lib/speech-languages.test.mjs
+
       - name: Type check
         run: npm run typecheck
 

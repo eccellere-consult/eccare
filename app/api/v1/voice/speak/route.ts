@@ -1,3 +1,4 @@
+import { speechLanguage } from '@/lib/speech-languages';
 import { NextRequest, NextResponse } from 'next/server';
 import OpenAI from 'openai';
 import { z } from 'zod';
@@ -20,7 +21,7 @@ const MAX_CHARS = 600; // a few sentences — Arya's replies are capped at two, 
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_REQUESTS_PER_WINDOW = 60;
 
-const schema = z.object({ text: z.string().trim().min(1).max(MAX_CHARS) });
+const schema = z.object({ text: z.string().trim().min(1).max(MAX_CHARS), language: z.string().max(5).optional() });
 
 /** Per-user sliding window. In-memory is enough here: the app runs as a single Node
  *  process (server.js), and this only exists to stop a runaway client loop from
@@ -51,11 +52,18 @@ function escapeXml(text: string): string {
   return text.replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]!);
 }
 
-async function synthesizeWithAzure(text: string): Promise<Buffer> {
+/** The Azure voice for a language. AZURE_SPEECH_VOICE overrides the English voice only: it names
+ *  one voice, and one voice cannot read every language. */
+function azureVoiceFor(language?: string): { voice: string; locale: string } {
+  const l = speechLanguage(language);
+  return { voice: l.locale === 'en-IN' ? process.env.AZURE_SPEECH_VOICE || l.azureVoice : l.azureVoice, locale: l.locale };
+}
+
+async function synthesizeWithAzure(text: string, language?: string): Promise<Buffer> {
   const region = process.env.AZURE_SPEECH_REGION!;
-  const voice = process.env.AZURE_SPEECH_VOICE || 'en-IN-NeerjaNeural';
+  const { voice, locale } = azureVoiceFor(language);
   const ssml =
-    `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-IN">` +
+    `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${locale}">` +
     `<voice name="${voice}"><prosody rate="-8%">${escapeXml(text)}</prosody></voice></speak>`;
 
   const res = await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
@@ -100,13 +108,14 @@ export async function POST(req: NextRequest) {
   if (rateLimited(auth.userId)) return fail('RATE_LIMITED', 'Arya needs a short rest. Please try again in a moment.', 429);
 
   const text = parsed.data.text;
+  const language = parsed.data.language;
   const attempts: Array<{ provider: string; run: () => Promise<Buffer> }> = [];
   // Each try is reported to the AI Control Tower with technical facts only (no text, no audio). Speech has no token counts.
   const speechCall = (provider: string, model: string) => ({ ...AI_CAPABILITIES.textToSpeech, provider, model, userId: auth.userId });
   if (useAzure) {
     attempts.push({
       provider: 'azure',
-      run: () => trackAiCall(speechCall('azure', process.env.AZURE_SPEECH_VOICE || 'en-IN-NeerjaNeural'), () => synthesizeWithAzure(text)),
+      run: () => trackAiCall(speechCall('azure', azureVoiceFor(language).voice), () => synthesizeWithAzure(text, language)),
     });
   }
   if (useOpenAI) {

@@ -1,5 +1,6 @@
 'use client';
 
+import { FeaturedListingCard } from '@/components/provider/featured-listing-card';
 import { useCallback, useEffect, useState } from 'react';
 import { ImagePlus, Megaphone, Trash2, Inbox, Phone } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -135,6 +136,9 @@ export default function ProviderMarketingPage() {
           does not approve it, you get your money back in full.
         </p>
       </div>
+
+      {/* The other way to pay to be seen: one place for both. */}
+      <FeaturedListingCard />
 
       {!data.enabled && (
         <Card className="border-accent-100 bg-accent-50">

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Sparkles, Phone, CalendarDays, X } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { speak } from '@/lib/speech';
+import { useLanguage } from '@/lib/i18n/language-context';
+import { t as translate, type TranslationKey } from '@/lib/i18n/dictionary';
 
 type Suggestion =
   | { type: 'appointment'; message: string }
@@ -16,12 +18,12 @@ interface Companion {
   suggestions: Suggestion[];
 }
 
-const MOOD_OPTIONS: { value: 'great' | 'good' | 'okay' | 'low' | 'not_well'; emoji: string; label: string }[] = [
-  { value: 'great', emoji: '😊', label: 'Great' },
-  { value: 'good', emoji: '🙂', label: 'Good' },
-  { value: 'okay', emoji: '😐', label: 'Okay' },
-  { value: 'low', emoji: '😕', label: 'Low' },
-  { value: 'not_well', emoji: '😟', label: 'Not well' },
+const MOOD_OPTIONS: { value: 'great' | 'good' | 'okay' | 'low' | 'not_well'; emoji: string; key: TranslationKey }[] = [
+  { value: 'great', emoji: '😊', key: 'companion.mood.great' },
+  { value: 'good', emoji: '🙂', key: 'companion.mood.good' },
+  { value: 'okay', emoji: '😐', key: 'companion.mood.okay' },
+  { value: 'low', emoji: '😕', key: 'companion.mood.low' },
+  { value: 'not_well', emoji: '😟', key: 'companion.mood.notWell' },
 ];
 
 /** The AI Companion's proactive greeting on the elder home page — opens the
@@ -37,6 +39,9 @@ export function CompanionCard() {
   const [loggedMood, setLoggedMood] = useState<string | null>(null);
   const [dismissedTypes, setDismissedTypes] = useState<string[]>([]);
   const spokenRef = useRef(false);
+  const lang = useLanguage();
+  const language = lang?.language ?? 'en';
+  const t = (key: TranslationKey) => translate(key, language);
 
   useEffect(() => {
     fetch('/api/v1/voice/companion', { credentials: 'include' })
@@ -48,7 +53,7 @@ export function CompanionCard() {
         if (!spokenRef.current && !sessionStorage.getItem(todayKey)) {
           spokenRef.current = true;
           sessionStorage.setItem(todayKey, '1');
-          speak(j.data.greeting);
+          speak(j.data.greeting, language);
         }
       })
       .catch(() => {});
@@ -72,7 +77,8 @@ export function CompanionCard() {
 
   if (!data) return null;
 
-  const moodLabel = MOOD_OPTIONS.find((m) => m.value === (loggedMood ?? ''))?.label;
+  const moodKey = MOOD_OPTIONS.find((m) => m.value === (loggedMood ?? data.todaysMood ?? ''))?.key;
+  const moodLabel = moodKey ? t(moodKey) : undefined;
   const alreadyLogged = data.moodLoggedToday || Boolean(loggedMood);
   const visibleSuggestions = data.suggestions.filter((s) => !dismissedTypes.includes(s.type));
 
@@ -87,12 +93,12 @@ export function CompanionCard() {
             <p className="text-lg font-semibold text-accent-900">{data.greeting}</p>
 
             {alreadyLogged ? (
-              <p className="mt-2 text-sm text-accent-900/80">
-                You told us you&rsquo;re feeling {moodLabel?.toLowerCase() ?? data.todaysMood} today. 💚
+              <p className="mt-2 text-base text-accent-900">
+                {t('companion.toldUs').replace('{mood}', moodLabel ?? data.todaysMood ?? '')} 💚
               </p>
             ) : (
               <div className="mt-3">
-                <p className="text-base font-semibold text-accent-900">How are you feeling today?</p>
+                <p className="text-base font-semibold text-accent-900">{t('companion.howFeeling')}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {MOOD_OPTIONS.map((m) => (
                     <button
@@ -101,7 +107,7 @@ export function CompanionCard() {
                       disabled={loggingMood}
                       className="flex min-h-12 items-center gap-2 rounded-full border border-accent-100 bg-surface px-4 py-2 text-base font-semibold text-accent-900 shadow-sm transition-transform hover:scale-105 disabled:opacity-60"
                     >
-                      <span className="text-xl">{m.emoji}</span> {m.label}
+                      <span className="text-xl">{m.emoji}</span> {t(m.key)}
                     </button>
                   ))}
                 </div>
@@ -123,12 +129,12 @@ export function CompanionCard() {
                         href={`tel:${s.phone}`}
                         className="flex min-h-11 shrink-0 items-center rounded-lg bg-primary-600 px-4 text-base font-bold text-white"
                       >
-                        Call
+                        {t('common.call')}
                       </a>
                     )}
                     <button
                       onClick={() => setDismissedTypes((d) => [...d, s.type])}
-                      aria-label="Dismiss"
+                      aria-label={t('elder.help.close')}
                       className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-secondary hover:bg-primary-50 hover:text-text"
                     >
                       <X className="h-5 w-5" />

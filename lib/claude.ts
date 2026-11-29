@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { SPEECH_LANGUAGES } from '@/lib/speech-languages';
 import { AI_CAPABILITIES, anthropicUsage, trackAiCall } from '@/lib/aiops';
 
 const EC_SYSTEM_PROMPT = `You are Arya, the caring voice of the EC app — a warm, composed Indian woman in her thirties who acts as a counsellor and guide for elderly people aged 65 and above.
@@ -131,6 +132,8 @@ export async function generateCompanionGreeting(facts: {
   name: string;
   timeOfDay: 'morning' | 'afternoon' | 'evening' | 'night';
   note?: string;
+  /** The elder's app language code; the sentence is written in it. English when omitted. */
+  language?: string | null;
   /** Only used to count AI calls per person in the Control Tower (hashed there); never sent as is. */
   userId?: string | number;
 }): Promise<string> {
@@ -144,6 +147,9 @@ export async function generateCompanionGreeting(facts: {
       `Elder's name: ${facts.name}`,
       `Time of day: ${facts.timeOfDay}`,
       facts.note ? `Note to maybe mention: ${facts.note}` : null,
+      facts.language && facts.language !== 'en' && SPEECH_LANGUAGES[facts.language]
+        ? `Write the sentence in ${SPEECH_LANGUAGES[facts.language].name}, in ${SPEECH_LANGUAGES[facts.language].name} script, in simple everyday words. Keep the person's name as given.`
+        : null,
     ]
       .filter(Boolean)
       .join('\n');
@@ -153,7 +159,7 @@ export async function generateCompanionGreeting(facts: {
       () =>
         anthropic.messages.create({
           model: 'claude-haiku-4-5',
-          max_tokens: 60,
+          max_tokens: 160, // other scripts take more tokens for the same sentence
           system: COMPANION_SYSTEM_PROMPT,
           messages: [{ role: 'user', content: userMessage }],
         }),
@@ -191,7 +197,7 @@ export async function processVoiceInput(
       () =>
         anthropic.messages.create({
           model: 'claude-haiku-4-5',
-          max_tokens: 256,
+          max_tokens: 400, // a reply in another script takes more tokens than the same words in English
           system: systemPrompt,
           messages: [{ role: 'user', content: transcript }],
         }),

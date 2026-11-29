@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getAuthUser } from '@/lib/auth';
 import { processVoiceInput } from '@/lib/claude';
+import { replyLanguageInstruction } from '@/lib/speech-languages';
 import { todayIST } from '@/lib/medicine-slots';
 import { z } from 'zod';
 
@@ -53,12 +54,15 @@ export async function POST(req: NextRequest) {
   const userContext = user
     ? [
         todayContextLine(),
+        replyLanguageInstruction(user.language),
         `Name: ${user.name}`,
         `Family contacts: ${user.elderRelations.map((r) => `${r.caregiverUser.name} (${r.relationship})`).join(', ') || 'none'}`,
         `Emergency contacts: ${user.emergencyContacts.map((c) => `${c.name} (${c.relationship})`).join(', ') || 'none'}`,
         `Active medicines: ${user.medications.map((m) => m.name).join(', ') || 'none'}`,
         `Upcoming appointments: ${user.appointments.map((a) => `${a.doctorName} on ${a.datetime}`).join(', ') || 'none'}`,
-      ].join('\n')
+      ]
+        .filter(Boolean)
+        .join('\n')
     : undefined;
 
   const result = await processVoiceInput(parsed.data.transcript, userContext, auth.userId);

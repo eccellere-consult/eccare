@@ -13,6 +13,8 @@
 // called synchronously from the tap handler that opens Arya; the same <audio>
 // element is then reused for every later utterance so it stays unlocked.
 
+import { speechLanguage } from './speech-languages';
+
 export interface MouthShape {
   /** 0 closed → 1 fully open (jaw). */
   open: number;
@@ -47,6 +49,7 @@ class AryaVoice {
   private freqData: Uint8Array<ArrayBuffer> | null = null;
 
   private clips = new Map<string, string>(); // text → blob: URL
+  private language = 'en';
   private runId = 0; // bumps on every speak()/stop() so a superseded utterance can tell it was cancelled
   private finish: (() => void) | null = null; // resolves the in-flight speak() promise
 
@@ -118,6 +121,11 @@ class AryaVoice {
     } catch {
       // Audio is a nicety — captions still carry the conversation.
     }
+  }
+
+  /** The elder's app language: decides the server voice and, failing that, the browser voice. */
+  setLanguage(code?: string | null) {
+    this.language = code || 'en';
   }
 
   /** Speaks `text`, resolving when finished (or cut off by stop()/a newer speak()). Never rejects. */
@@ -231,18 +239,19 @@ class AryaVoice {
 
   /** Blob URL of the server-synthesised clip, or null if the server voice is unavailable. */
   private async fetchClip(text: string): Promise<string | null> {
-    const cached = this.clips.get(text);
+    const key = `${this.language}:${text}`;
+    const cached = this.clips.get(key);
     if (cached) return cached;
     try {
       const res = await fetch(ARYA_SPEAK_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text, language: this.language }),
       });
       if (!res.ok) return null;
       const url = URL.createObjectURL(await res.blob());
-      this.clips.set(text, url);
+      this.clips.set(key, url);
       if (this.clips.size > MAX_CACHED_CLIPS) {
         const oldest = this.clips.keys().next().value as string;
         URL.revokeObjectURL(this.clips.get(oldest)!);
@@ -293,6 +302,13 @@ class AryaVoice {
       });
       voices = synth.getVoices();
     }
+    // Another language: use a voice that can read its script, or none (the caller then sets only the
+    // locale and the phone picks). An English voice reading Malayalam script says nothing useful.
+    if (this.language !== 'en') {
+      const want = speechLanguage(this.language).locale.toLowerCase().replace('_', '-');
+      const match = voices.filter((v) => v.lang.toLowerCase().replace('_', '-') === want);
+      return match.find((v) => !MALE.test(v.name)) ?? match[0] ?? null;
+    }
     const indian = voices.filter((v) => /^en[-_]IN$/i.test(v.lang));
     const hindi = voices.filter((v) => /^hi[-_]IN$/i.test(v.lang));
     const notMale = (v: SpeechSynthesisVoice) => !MALE.test(v.name);
@@ -312,7 +328,7 @@ class AryaVoice {
 
     await new Promise<void>((resolve) => {
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = voice?.lang ?? 'en-IN';
+      utterance.lang = voice?.lang ?? speechLanguage(this.language).locale;
       if (voice) utterance.voice = voice;
       utterance.rate = 0.9; // unhurried — the listener is elderly
       utterance.pitch = 1.05;

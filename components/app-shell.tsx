@@ -45,8 +45,7 @@ import { useLanguage } from '@/lib/i18n/language-context';
 import { languageLabel } from '@/lib/i18n/languages';
 import { t as translate, type TranslationKey } from '@/lib/i18n/dictionary';
 import { VoiceAssistant } from '@/components/voice-assistant';
-import { ReminderAlerts } from '@/components/reminder-alerts';
-import { MedicineAlerts } from '@/components/medicine-alerts';
+import { ReminderStack } from '@/components/reminder-stack';
 import { SosAlertBanner } from '@/components/sos-alert-banner';
 import { HelpCountdown } from '@/components/sos/help-countdown';
 import { ALL_OFF, type FeatureSwitches } from '@/lib/feature-switches-shared';
@@ -493,8 +492,7 @@ export function AppShell({ role, userName, providerCategory, needsDateOfBirth, f
 
       {role === 'elder' && (
         <>
-          <ReminderAlerts />
-          <MedicineAlerts />
+          <ReminderStack />
           <VoiceAssistant userName={userName} />
           {/* An elder can themselves be a community's committee/admin —
               self-gates via GET /community/me, renders nothing otherwise. */}

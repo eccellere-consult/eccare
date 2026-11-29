@@ -153,6 +153,7 @@ export default async function ProviderHomePage() {
       {provider && (
         <div className="p-4 pt-0">
           <ProviderProfileClient
+            offersOn={features.offers}
             initial={{
               ...provider,
               featuredUntil: provider.featuredUntil?.toISOString() ?? null,

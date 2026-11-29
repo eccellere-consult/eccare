@@ -1,5 +1,6 @@
 'use client';
 
+import { FeaturedListingCard } from '@/components/provider/featured-listing-card';
 import { useState } from 'react';
 import { FileText, Upload, Megaphone } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -74,7 +75,7 @@ async function api(path: string, init?: RequestInit) {
   return json.data;
 }
 
-export function ProviderProfileClient({ initial }: { initial: ServiceProvider }) {
+export function ProviderProfileClient({ initial, offersOn = false }: { initial: ServiceProvider; offersOn?: boolean }) {
   const [provider, setProvider] = useState(initial);
   const [businessName, setBusinessName] = useState(initial.businessName);
   // A category saved before this dropdown existed (or "Others" with custom
@@ -100,8 +101,6 @@ export function ProviderProfileClient({ initial }: { initial: ServiceProvider })
   const [saved, setSaved] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
-  const [adBusy, setAdBusy] = useState(false);
-  const [adError, setAdError] = useState('');
 
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
@@ -132,49 +131,6 @@ export function ProviderProfileClient({ initial }: { initial: ServiceProvider })
       setError(err instanceof Error ? err.message : 'Could not save.');
     } finally {
       setBusy(false);
-    }
-  }
-
-  async function getFeatured() {
-    setAdBusy(true);
-    setAdError('');
-    try {
-      const order = await api('/provider/featured-ad', { method: 'POST' });
-      const scriptLoaded = await loadRazorpayScript();
-      if (!scriptLoaded) throw new Error('Could not load the payment page. Please check your connection and try again.');
-
-      const razorpay = new window.Razorpay({
-        key: order.keyId,
-        amount: order.amount,
-        currency: 'INR',
-        order_id: order.razorpayOrderId,
-        name: 'EC',
-        description: 'Elder Care Services — featured listing (30 days)',
-        handler: async (response: { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }) => {
-          try {
-            const updated = await api('/provider/featured-ad/verify-payment', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                razorpayPaymentId: response.razorpay_payment_id,
-                razorpayOrderId: response.razorpay_order_id,
-                razorpaySignature: response.razorpay_signature,
-              }),
-            });
-            setProvider(updated);
-          } catch (err) {
-            setAdError(err instanceof Error ? err.message : 'Payment could not be verified. Please contact support.');
-          } finally {
-            setAdBusy(false);
-          }
-        },
-        modal: { ondismiss: () => setAdBusy(false) },
-        theme: { color: '#0B5563' },
-      });
-      razorpay.open();
-    } catch (err) {
-      setAdError(err instanceof Error ? err.message : 'Could not start payment. Please try again.');
-      setAdBusy(false);
     }
   }
 
@@ -347,35 +303,9 @@ export function ProviderProfileClient({ initial }: { initial: ServiceProvider })
         </CardContent>
       </Card>
 
-      {provider.elderCareCategory && (
-        <Card className="border-accent-100 bg-accent-50">
-          <CardContent className="flex flex-wrap items-center justify-between gap-4 pt-6">
-            <div className="flex items-start gap-3">
-              <Megaphone className="h-6 w-6 shrink-0 text-accent-600" />
-              <div>
-                <p className="font-bold text-text">Elder Care Services featured listing</p>
-                {provider.isFeatured && provider.featuredUntil ? (
-                  <p className="mt-1 text-sm text-text-secondary">
-                    Featured until {new Date(provider.featuredUntil).toLocaleDateString()}.
-                  </p>
-                ) : (
-                  <p className="mt-1 text-sm text-text-secondary">
-                    Pay a flat fee to appear at the top of the Elder Care Services directory for 30 days.
-                  </p>
-                )}
-                {adError && <p className="mt-1 text-sm text-danger-600">{adError}</p>}
-              </div>
-            </div>
-            {provider.verificationStatus === 'verified' ? (
-              <Button onClick={getFeatured} disabled={adBusy}>
-                {adBusy ? 'Opening payment…' : provider.isFeatured ? 'Extend 30 days' : 'Get featured'}
-              </Button>
-            ) : (
-              <p className="text-sm text-text-secondary">Verification required first.</p>
-            )}
-          </CardContent>
-        </Card>
-      )}
+      {/* Paid promotion lives on Offers & ads. Until that page is switched on, the purchase stays
+          reachable from here. */}
+      {!offersOn && <FeaturedListingCard />}
     </div>
   );
 }
