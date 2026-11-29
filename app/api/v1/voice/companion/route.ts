@@ -1,3 +1,4 @@
+import { isSupportedLanguage } from '@/lib/i18n/languages';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getAuthUser } from '@/lib/auth';
@@ -75,7 +76,11 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  const greeting = await generateCompanionGreeting({ name: user.name, timeOfDay, note: apptNote, language: user.language, userId: auth.userId });
+  // The language showing on the elder's screen, when the app sends it (it does after a switch at the
+  // top, which is saved a moment later than it shows); otherwise the saved one.
+  const asked = req.nextUrl.searchParams.get('lang');
+  const language = isSupportedLanguage(asked) ? asked : user.language;
+  const greeting = await generateCompanionGreeting({ name: user.name, timeOfDay, note: apptNote, language, userId: auth.userId });
 
   return NextResponse.json({
     success: true,

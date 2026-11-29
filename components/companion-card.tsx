@@ -43,11 +43,15 @@ export function CompanionCard() {
   const language = lang?.language ?? 'en';
   const t = (key: TranslationKey) => translate(key, language);
 
+  // Fetched when the card opens, and again whenever the language is switched at the top: the
+  // greeting is written by the server in one language, so the old one must not be left on screen.
+  // The language is sent with the request because the switch is saved a moment later than it shows.
   useEffect(() => {
-    fetch('/api/v1/voice/companion', { credentials: 'include' })
+    let cancelled = false;
+    fetch(`/api/v1/voice/companion?lang=${encodeURIComponent(language)}`, { credentials: 'include' })
       .then((r) => r.json())
       .then((j) => {
-        if (!j.success) return;
+        if (cancelled || !j.success) return;
         setData(j.data);
         const todayKey = `ec_companion_spoken_${new Date().toDateString()}`;
         if (!spokenRef.current && !sessionStorage.getItem(todayKey)) {
@@ -57,7 +61,10 @@ export function CompanionCard() {
         }
       })
       .catch(() => {});
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [language]);
 
   async function logMood(mood: string) {
     setLoggingMood(true);
