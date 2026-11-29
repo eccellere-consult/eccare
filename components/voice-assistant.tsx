@@ -442,14 +442,20 @@ export function VoiceAssistant({ userName }: { userName?: string }) {
         role={open ? 'dialog' : undefined}
         aria-label={open ? 'Arya, your care companion' : undefined}
         className={cn(
-          'relative overflow-hidden bg-gradient-to-b from-primary-50 to-accent-50 shadow-xl shadow-accent-100/60',
-          open ? 'rounded-3xl border border-border bg-surface' : 'h-full w-full rounded-full border-2 border-white',
+          'relative bg-gradient-to-b from-primary-50 to-accent-50 shadow-xl shadow-accent-100/60',
+          // Open: the panel is anchored above the bottom bar. On a short screen, or with large text, it
+          // was taller than the space above it, so its top (her face) went off the screen and nothing
+          // could be scrolled. It is now limited to the visible height and scrolls inside itself.
+          open
+            ? 'max-h-[calc(100dvh-6.5rem)] overflow-y-auto overscroll-contain rounded-3xl border border-border bg-surface md:max-h-[calc(100dvh-3rem)]'
+            : 'h-full w-full overflow-hidden rounded-full border-2 border-white',
         )}
       >
         <div
           className={cn(
             'relative w-full bg-gradient-to-b from-primary-50 via-white to-accent-50',
-            open ? 'h-72' : 'h-full',
+            // up to 18rem tall, but never more than about a third of the screen
+            open ? 'h-[min(18rem,36dvh)] min-h-40 overflow-hidden rounded-t-3xl' : 'h-full',
             status === 'listening' && !open && 'ring-4 ring-danger-600/50',
           )}
         >

@@ -395,7 +395,7 @@ export function AppShell({ role, userName, providerCategory, needsDateOfBirth, f
       {drawerOpen && (
         <div className="fixed inset-0 z-50 md:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={() => setDrawerOpen(false)} />
-          <div className="absolute right-0 top-0 h-full w-72 bg-surface p-4 shadow-lg">
+          <div className="absolute right-0 top-0 h-full w-72 max-w-[85vw] overflow-y-auto overscroll-contain bg-surface p-4 pb-10 shadow-lg">
             <div className="mb-4 flex items-center justify-between">
               <span className="text-sm font-semibold text-text-secondary">{userName ?? displayPortalLabel}</span>
               <button

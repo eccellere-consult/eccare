@@ -446,7 +446,7 @@ export default function FamilyHealthPage({
       <section className="mt-8">
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-lg font-bold text-text">
-            <Pill className="h-5 w-5 text-primary-600" /> Medicines
+            <Pill className="h-5 w-5 text-primary-600" /> Medications
           </h2>
           {canManage ? (
             <Button onClick={() => setActiveForm(activeForm === 'medications' ? null : 'medications')}>
@@ -491,7 +491,7 @@ export default function FamilyHealthPage({
                 </div>
                 {formError && activeForm === 'medications' && <p className="text-sm text-danger-600">{formError}</p>}
                 <Button type="submit" disabled={busy || !medForm.name || !medForm.dosage || !medForm.timeSlots.trim()}>
-                  {busy ? 'Adding…' : 'Add medicine'}
+                  {busy ? 'Adding…' : 'Add medication'}
                 </Button>
               </form>
             </CardContent>
