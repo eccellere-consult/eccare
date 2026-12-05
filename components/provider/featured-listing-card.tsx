@@ -5,6 +5,7 @@ import { Megaphone } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { openRazorpayCheckout } from '@/lib/razorpay-checkout';
+import { useInEcApp } from '@/components/use-in-ec-app';
 
 interface Listing {
   elderCareCategory: string | null;
@@ -28,12 +29,14 @@ async function api(path: string, init?: RequestInit) {
  * so this already-working purchase is never out of reach. The payment itself is unchanged; it now
  * uses the shared payment window (lib/razorpay-checkout.ts) like the offers do.
  *
- * Renders nothing for a provider who is not in the Elder Care Services directory.
+ * Renders nothing for a provider who is not in the Elder Care Services directory. Inside the Android
+ * app it never offers the purchase: it only shows, to a provider who is already listed first, until when.
  */
 export function FeaturedListingCard() {
   const [listing, setListing] = useState<Listing | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const inApp = useInEcApp();
 
   useEffect(() => {
     api('/provider/profile').then(setListing).catch(() => {});
@@ -60,7 +63,19 @@ export function FeaturedListingCard() {
     }
   }
 
-  if (!listing?.elderCareCategory) return null;
+  if (!listing?.elderCareCategory || inApp === null) return null;
+
+  if (inApp) {
+    if (!listing.isFeatured || !listing.featuredUntil) return null;
+    return (
+      <Card className="border-accent-100 bg-accent-50">
+        <CardContent className="flex items-start gap-3 pt-6">
+          <Megaphone className="h-6 w-6 shrink-0 text-accent-600" />
+          <p className="text-sm text-text">You are listed first in Elder Care Services until {new Date(listing.featuredUntil).toLocaleDateString('en-IN')}.</p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className="border-accent-100 bg-accent-50">

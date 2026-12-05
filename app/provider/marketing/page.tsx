@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { shrinkPhoto } from '@/lib/shrink-photo';
+import { useInEcApp } from '@/components/use-in-ec-app';
 import { openRazorpayCheckout } from '@/lib/razorpay-checkout';
 import {
   CAMPAIGN_STATUS_LABEL,
@@ -82,6 +83,9 @@ export default function ProviderMarketingPage() {
   const [error, setError] = useState('');
   const [form, setForm] = useState({ placement: 'offer' as Placement, days: 30 as number, title: '', offerText: '', details: '', videoUrl: '', contactPhone: '', whatsappPhone: '' });
   const [creating, setCreating] = useState(false);
+  // Prices and payment are shown on the website only, never inside the Android app (see use-in-ec-app).
+  const inApp = useInEcApp();
+  const canPayHere = inApp === false;
 
   const load = useCallback(() => {
     api<PageData>('/provider/campaigns')
@@ -132,9 +136,11 @@ export default function ProviderMarketingPage() {
           <Megaphone className="h-6 w-6 text-primary-600" /> Offers &amp; ads
         </h1>
         <p className="mt-1 text-text-secondary">
-          Tell elders and families about an offer. You pay first; EC checks it and it shows from the day it is approved. If EC
-          does not approve it, you get your money back in full.
+          {canPayHere
+            ? 'Tell elders and families about an offer. You pay first; EC checks it and it shows from the day it is approved. If EC does not approve it, you get your money back in full.'
+            : 'Tell elders and families about an offer. EC checks each one before it shows.'}
         </p>
+        {inApp && <p className="mt-1 text-sm text-text-secondary">Payment for offers and ads is not available in the app.</p>}
       </div>
 
       {/* The other way to pay to be seen: one place for both. */}
@@ -165,7 +171,7 @@ export default function ProviderMarketingPage() {
                 >
                   <span className="block font-semibold text-text">{PLACEMENT_INFO[p].label}</span>
                   <span className="block text-xs text-text-secondary">{PLACEMENT_INFO[p].hint}</span>
-                  <span className="mt-1 block text-sm font-bold text-text">₹{data.prices[p].toLocaleString('en-IN')} / 30 days</span>
+                  {canPayHere && <span className="mt-1 block text-sm font-bold text-text">₹{data.prices[p].toLocaleString('en-IN')} / 30 days</span>}
                 </button>
               ))}
             </div>
@@ -206,7 +212,13 @@ export default function ProviderMarketingPage() {
               </div>
             </div>
             <p className="text-text">
-              Price: <span className="font-bold">₹{price.toLocaleString('en-IN')}</span> for {form.days} days. You add photos next, then pay.
+              {canPayHere ? (
+                <>
+                  Price: <span className="font-bold">₹{price.toLocaleString('en-IN')}</span> for {form.days} days. You add photos next, then pay.
+                </>
+              ) : (
+                'You add photos next.'
+              )}
             </p>
             {error && <p className="text-sm text-danger-600">{error}</p>}
             <Button type="submit" className="self-start" disabled={creating || !data.enabled}>
@@ -220,6 +232,7 @@ export default function ProviderMarketingPage() {
         <CampaignCard
           key={c.id}
           campaign={c}
+          canPayHere={canPayHere}
           onChange={replace}
           onRemoved={() => setData((d) => (d ? { ...d, campaigns: d.campaigns.filter((x) => x.id !== c.id) } : d))}
         />
@@ -228,7 +241,7 @@ export default function ProviderMarketingPage() {
   );
 }
 
-function CampaignCard({ campaign: c, onChange, onRemoved }: { campaign: Campaign; onChange: (c: Campaign) => void; onRemoved: () => void }) {
+function CampaignCard({ campaign: c, canPayHere, onChange, onRemoved }: { campaign: Campaign; canPayHere: boolean; onChange: (c: Campaign) => void; onRemoved: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const missing = missingBeforePay(c);
@@ -322,11 +335,18 @@ function CampaignCard({ campaign: c, onChange, onRemoved }: { campaign: Campaign
 
         {c.status === 'draft' && (
           <>
-            {missing.length > 0 && <p className="text-sm text-text-secondary">Before paying, add: {missing.join(', ')}.</p>}
+            {missing.length > 0 && (
+              <p className="text-sm text-text-secondary">
+                {canPayHere ? 'Before paying, add' : 'Still to add'}: {missing.join(', ')}.
+              </p>
+            )}
+            {!canPayHere && <p className="text-sm text-text-secondary">This draft is saved to your account.</p>}
             <div className="flex flex-wrap gap-2">
-              <Button onClick={pay} disabled={busy || missing.length > 0}>
-                {busy ? 'Please wait…' : `Pay ₹${c.price.toLocaleString('en-IN')} and send to EC`}
-              </Button>
+              {canPayHere && (
+                <Button onClick={pay} disabled={busy || missing.length > 0}>
+                  {busy ? 'Please wait…' : `Pay ₹${c.price.toLocaleString('en-IN')} and send to EC`}
+                </Button>
+              )}
               <Button variant="ghost" className="text-danger-600" onClick={remove} disabled={busy}>
                 <Trash2 className="h-4 w-4" /> Remove
               </Button>
