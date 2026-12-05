@@ -9,11 +9,21 @@ import { Button } from '@/components/ui/button';
  *  navigator.geolocation capture into two string fields, no map UI or
  *  geocoding (none exists anywhere in this app). Extracted here since
  *  provider registration and the provider profile-edit form both need it. */
+const ENGLISH_LABELS = {
+  share: 'Share current location',
+  getting: 'Getting location…',
+  captured: 'Location captured',
+  unavailable: 'Location sharing is not available in this browser.',
+  failed: 'Could not get your location — you can still continue without it.',
+};
+
 export function ShareLocationButton({
   lat,
   onLocated,
   onError,
+  labels = ENGLISH_LABELS,
 }: {
+  labels?: typeof ENGLISH_LABELS;
   lat: string;
   onLocated: (lat: string, lng: string) => void;
   onError?: (message: string) => void;
@@ -22,7 +32,7 @@ export function ShareLocationButton({
 
   function shareLocation() {
     if (!navigator.geolocation) {
-      onError?.('Location sharing is not available in this browser.');
+      onError?.(labels.unavailable);
       return;
     }
     setLocating(true);
@@ -32,7 +42,7 @@ export function ShareLocationButton({
         setLocating(false);
       },
       () => {
-        onError?.('Could not get your location — you can still continue without it.');
+        onError?.(labels.failed);
         setLocating(false);
       },
       { timeout: 8000 },
@@ -42,7 +52,7 @@ export function ShareLocationButton({
   return (
     <Button type="button" variant="outline" onClick={shareLocation} disabled={locating} className="w-fit">
       <MapPin className="mr-1.5 h-4 w-4" />
-      {locating ? 'Getting location…' : lat ? 'Location captured' : 'Share current location'}
+      {locating ? labels.getting : lat ? labels.captured : labels.share}
     </Button>
   );
 }

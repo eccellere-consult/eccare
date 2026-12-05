@@ -9,8 +9,8 @@ import { Input, type InputProps } from '@/components/ui/input';
  *  rather than replacing it, so every existing prop (id, autoComplete,
  *  placeholder, value, onChange...) still works unchanged. Defaults to
  *  `type="password"`; pass a different `type` only if you have a reason to. */
-const PasswordInput = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, type = 'password', ...props }, ref) => {
+const PasswordInput = React.forwardRef<HTMLInputElement, InputProps & { showLabel?: string; hideLabel?: string }>(
+  ({ className, type = 'password', showLabel = 'Show password', hideLabel = 'Hide password', ...props }, ref) => {
     const [visible, setVisible] = React.useState(false);
 
     return (
@@ -24,7 +24,7 @@ const PasswordInput = React.forwardRef<HTMLInputElement, InputProps>(
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
-          aria-label={visible ? 'Hide password' : 'Show password'}
+          aria-label={visible ? hideLabel : showLabel}
           tabIndex={-1}
           className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-text-secondary hover:text-text"
         >

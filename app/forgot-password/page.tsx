@@ -6,8 +6,13 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { t as translate, type TranslationKey } from '@/lib/i18n/dictionary';
+import { useLoginLanguage } from '@/lib/use-login-language';
 
 export default function ForgotPasswordPage() {
+  // The language picked on the sign-in page.
+  const [uiLanguage] = useLoginLanguage();
+  const t = (key: TranslationKey) => translate(key, uiLanguage);
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -25,48 +30,45 @@ export default function ForgotPasswordPage() {
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
-        throw new Error(json?.error?.message || 'Something went wrong. Please try again.');
+        throw new Error(json?.error?.message || t('forgot.failed'));
       }
       setSent(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      setError(err instanceof Error ? err.message : t('forgot.failed'));
     } finally {
       setLoading(false);
     }
   }
+
+  const backLink = (
+    <Link href="/login" className="inline-flex min-h-11 items-center justify-center text-center text-sm font-semibold text-primary-600 hover:underline">
+      {t('forgot.back')}
+    </Link>
+  );
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-bg p-4">
       <div className="w-full max-w-md">
         <div className="mb-6 text-center">
           <h1 className="text-4xl font-black text-primary-600">EC</h1>
-          <p className="mt-1 text-text-secondary">Just Easy.</p>
+          <p className="mt-1 text-text-secondary">{t('login.tagline')}</p>
         </div>
 
         <Card>
           <CardHeader>
-            <CardTitle>Reset your password</CardTitle>
-            <CardDescription>
-              {sent
-                ? "Check your email for the reset link."
-                : "Enter the email on your account and we'll send you a link to reset your password."}
-            </CardDescription>
+            <CardTitle>{t('forgot.title')}</CardTitle>
+            <CardDescription>{sent ? t('forgot.sentSub') : t('forgot.sub')}</CardDescription>
           </CardHeader>
           <CardContent>
             {sent ? (
               <div className="flex flex-col gap-4">
-                <p className="text-sm text-text-secondary">
-                  If <strong>{email}</strong> is registered with EC, a reset link is on its way. It works for 1
-                  hour. Be sure to check your spam folder if you don't see it soon.
-                </p>
-                <Link href="/login" className="text-center text-sm font-semibold text-primary-600 hover:underline">
-                  Back to sign in
-                </Link>
+                <p className="break-words text-sm text-text-secondary">{t('forgot.sentBody').replace('{email}', email)}</p>
+                {backLink}
               </div>
             ) : (
               <form onSubmit={submit} className="flex flex-col gap-4">
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="email">Email</Label>
+                  <Label htmlFor="email">{t('forgot.email')}</Label>
                   <Input
                     id="email"
                     type="email"
@@ -76,13 +78,11 @@ export default function ForgotPasswordPage() {
                     placeholder="you@example.com"
                   />
                 </div>
-                {error && <p className="text-sm text-danger-600">{error}</p>}
+                {error && <p role="alert" className="text-sm text-danger-600">{error}</p>}
                 <Button type="submit" disabled={loading} size="lg">
-                  {loading ? 'Sending...' : 'Send reset link'}
+                  {loading ? t('forgot.sending') : t('forgot.send')}
                 </Button>
-                <Link href="/login" className="text-center text-sm font-semibold text-primary-600 hover:underline">
-                  Back to sign in
-                </Link>
+                {backLink}
               </form>
             )}
           </CardContent>

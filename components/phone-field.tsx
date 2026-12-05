@@ -53,7 +53,9 @@ export function PhoneField({
   otherLabel,
   helper,
   autoComplete = 'tel',
+  mobileLabel = 'Mobile number',
 }: {
+  mobileLabel?: string;
   id: string;
   value: string;
   onChange: (value: string) => void;
@@ -108,7 +110,7 @@ export function PhoneField({
           setLocal(e.target.value);
           onChange(compose(dial, e.target.value));
         }}
-        placeholder={dial === '+91' || dial === OTHER ? placeholder : 'Mobile number'}
+        placeholder={dial === '+91' || dial === OTHER ? placeholder : mobileLabel}
       />
       {helper && <p className="text-xs text-text-secondary">{helper}</p>}
     </div>

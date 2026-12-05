@@ -26,6 +26,13 @@ export interface CommunityOption {
 type T = (key: TranslationKey) => string;
 type Fill = (key: TranslationKey, values: Record<string, string | number>) => string;
 
+/** A house-number problem in the chosen language; lib/house.ts words it in English. */
+export function houseMessage(check: { message: string; reason?: 'required' | 'needsBlock'; house?: string }, t: T): string {
+  if (check.reason === 'needsBlock' && check.house) return t('community.house.needsBlock').split('{house}').join(check.house);
+  if (check.reason === 'required') return t('community.house.required');
+  return check.message;
+}
+
 /** Everything a person decides to join a community: which one, their house, where it is. Shared by
  *  the join page (signed in) and the last step of creating an account, so both behave the same.
  *
@@ -264,7 +271,7 @@ export function CommunityJoinFields({ f, t, fill }: { f: JoinFields; t: T; fill:
                 <Check className="h-4 w-4" /> {fill('community.join.houseSavedAs', { house: f.houseCheck.value })}
               </p>
             ) : f.houseCheck ? (
-              <p className="mt-2 text-sm text-danger-600">{f.houseCheck.message}</p>
+              <p className="mt-2 text-sm text-danger-600">{houseMessage(f.houseCheck, t)}</p>
             ) : (
               <p className="mt-2 text-sm text-text-secondary">{t('community.house.helper')}</p>
             )}

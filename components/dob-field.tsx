@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 const selectClass =
-  'flex h-11 w-full rounded-xl border border-border bg-surface px-3 py-2 text-base text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600';
+  'flex h-11 w-full min-w-0 rounded-xl border border-border bg-surface px-3 py-2 text-base text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600';
 
 /** Date of birth as three dropdowns (day / month / year) rather than a native
  *  date picker: on a phone a native picker makes someone born in 1948 scroll
@@ -48,7 +48,7 @@ export function DateOfBirthField({
   for (let y = maxYear; y >= minYear; y--) years.push(y);
 
   return (
-    <div className="grid grid-cols-[1fr_1.6fr_1.2fr] gap-2" role="group" aria-label={labels.year}>
+    <div className="grid grid-cols-[1fr_1.6fr] gap-2 sm:grid-cols-[1fr_1.6fr_1.2fr]" role="group" aria-label={labels.year}>
       <select id={`${id}-day`} aria-label={labels.day} value={day} onChange={(e) => update({ day: e.target.value })} className={selectClass}>
         <option value="">{labels.day}</option>
         {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
@@ -61,7 +61,7 @@ export function DateOfBirthField({
           <option key={m} value={pad(m + 1)}>{monthName(m)}</option>
         ))}
       </select>
-      <select id={`${id}-year`} aria-label={labels.year} value={year} onChange={(e) => update({ year: e.target.value })} className={selectClass}>
+      <select id={`${id}-year`} aria-label={labels.year} value={year} onChange={(e) => update({ year: e.target.value })} className={`${selectClass} col-span-2 sm:col-span-1`}>
         <option value="">{labels.year}</option>
         {years.map((y) => (
           <option key={y} value={String(y)}>{y}</option>

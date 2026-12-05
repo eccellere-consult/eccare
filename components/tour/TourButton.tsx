@@ -15,7 +15,7 @@ export function TourButton({ tourId, label }: { tourId: keyof typeof TOURS; labe
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mx-auto flex items-center gap-1.5 text-sm font-semibold text-primary-600 hover:underline"
+        className="mx-auto flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary-600 hover:underline"
       >
         <HelpCircle className="h-4 w-4" />
         {label ?? 'Take a quick tour'}
