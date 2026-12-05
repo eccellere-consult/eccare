@@ -28,7 +28,10 @@ export interface HouseParts {
   name: string;
 }
 
-export type HouseResult = { ok: true; value: string } | { ok: false; message: string };
+export type HouseResult =
+  | { ok: true; value: string }
+  /** `reason` lets a translated screen word the problem itself; `house` is what was typed. */
+  | { ok: false; message: string; reason?: 'required' | 'needsBlock'; house?: string };
 
 const tidy = (s: string) => s.replace(/\s+/g, ' ').trim();
 
@@ -36,7 +39,7 @@ const tidy = (s: string) => s.replace(/\s+/g, ' ').trim();
  *  put in front of a bare number (a spreadsheet column that just says "45"). */
 export function normalizeHouseInput(raw: string | null | undefined, opts: { defaultBlock?: string } = {}): HouseResult {
   const text = tidy(raw ?? '');
-  if (!text) return { ok: false, message: HOUSE_REQUIRED_MESSAGE };
+  if (!text) return { ok: false, message: HOUSE_REQUIRED_MESSAGE, reason: 'required' };
   if (text.length > MAX_LEN) return { ok: false, message: `Please keep the house number or name under ${MAX_LEN} characters.` };
 
   const bn = BLOCK_NUMBER.exec(text);
@@ -48,13 +51,15 @@ export function normalizeHouseInput(raw: string | null | undefined, opts: { defa
     return {
       ok: false,
       message: `"${text}" needs its block or association in front, like GRA-${text} or A-${text}.`,
+      reason: 'needsBlock',
+      house: text,
     };
   }
 
   // A house name: must actually contain letters, not just punctuation/digit soup. Kept in capitals,
   // like everything else a person types about themselves.
   if (/\p{L}{2,}/u.test(text)) return { ok: true, value: text.toUpperCase() };
-  return { ok: false, message: HOUSE_REQUIRED_MESSAGE };
+  return { ok: false, message: HOUSE_REQUIRED_MESSAGE, reason: 'required' };
 }
 
 /** Splits a stored value back into the form's fields for editing. */

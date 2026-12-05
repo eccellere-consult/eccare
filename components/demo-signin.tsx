@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { Loader2, PlayCircle } from 'lucide-react';
+import type { SignedIn } from '@/lib/ec-app-signin';
+import type { TranslationKey } from '@/lib/i18n/dictionary';
 
 interface Persona {
   id: 'elder';
@@ -12,8 +14,8 @@ interface Persona {
 }
 
 /** Signs in as the demo elder with no password. Shared by the sign-in page's "Try the demo" link
- *  and the shareable /demo page. Returns the role to send the person home with. */
-export async function startElderDemo(): Promise<string> {
+ *  and the shareable /demo page. */
+export async function startElderDemo(): Promise<SignedIn> {
   const res = await fetch('/api/v1/demo/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -22,13 +24,13 @@ export async function startElderDemo(): Promise<string> {
   });
   const json = await res.json();
   if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Could not start the demo.');
-  return json.data.user.role as string;
+  return { ...(json.data as SignedIn), demo: true };
 }
 
 /** The one "Try the demo" link on the sign-in page: a single tap signs in as the sample elder —
  *  no sign-up, no password. Only shown while the demo is loaded. The sample data is read-only, so
  *  a visitor can explore freely without spoiling anything. */
-export function DemoSignIn({ onSuccess }: { onSuccess: (role: string) => void }) {
+export function DemoSignIn({ onSuccess, t }: { onSuccess: (session: SignedIn) => void; t: (k: TranslationKey) => string }) {
   const [persona, setPersona] = useState<Persona | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -52,7 +54,7 @@ export function DemoSignIn({ onSuccess }: { onSuccess: (role: string) => void })
     try {
       onSuccess(await startElderDemo());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not start the demo.');
+      setError(err instanceof Error ? err.message : t('login.demo.failed'));
       setBusy(false);
     }
   }
@@ -63,10 +65,10 @@ export function DemoSignIn({ onSuccess }: { onSuccess: (role: string) => void })
     <section aria-labelledby="demo-heading" className="mt-6 rounded-2xl border border-primary-100 bg-primary-50 p-4">
       <h2 id="demo-heading" className="flex items-center gap-2 text-base font-bold text-primary-900">
         <PlayCircle className="h-5 w-5 text-primary-600" />
-        Just looking? Try the demo
+        {t('login.demo.heading')}
       </h2>
       <p className="mt-1 text-sm text-text-secondary">
-        Tap below to start straight away — no sign-up and no password. Everything you see is sample data.
+        {t('login.demo.body')}
       </p>
       <button
         type="button"
@@ -77,7 +79,7 @@ export function DemoSignIn({ onSuccess }: { onSuccess: (role: string) => void })
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={persona.avatar} alt="" className="h-12 w-12 shrink-0 rounded-full bg-primary-50 object-cover" />
         <span className="min-w-0 flex-1">
-          <span className="block text-xs font-semibold uppercase tracking-wide text-primary-600">Start as an elder</span>
+          <span className="block text-xs font-semibold uppercase tracking-wide text-primary-600">{t('login.demo.startAs')}</span>
           <span className="block truncate font-bold text-text">{persona.name}</span>
           <span className="block truncate text-xs text-text-secondary">{persona.blurb}</span>
         </span>

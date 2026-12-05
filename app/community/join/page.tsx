@@ -7,7 +7,7 @@ import { Check } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { CommunityPageFrame } from '@/components/community/page-frame';
-import { CommunityJoinFields, useJoinFields, type CommunityOption } from '@/components/community/join-fields';
+import { CommunityJoinFields, useJoinFields, houseMessage, type CommunityOption } from '@/components/community/join-fields';
 import { TourButton } from '@/components/tour/TourButton';
 import { communityApi } from '@/lib/community-client';
 import { useLanguage } from '@/lib/i18n/language-context';
@@ -41,7 +41,7 @@ export default function JoinCommunityPage() {
       return;
     }
     if (!f.houseCheck || !f.houseCheck.ok) {
-      setError(f.house.trim() && f.houseCheck && !f.houseCheck.ok ? f.houseCheck.message : t('community.house.required'));
+      setError(f.house.trim() && f.houseCheck && !f.houseCheck.ok ? houseMessage(f.houseCheck, t) : t('community.house.required'));
       return;
     }
     setBusy(true);

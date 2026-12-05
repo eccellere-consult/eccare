@@ -15,7 +15,7 @@ interface HelpGuideVideo {
  *  started. Renders nothing at all until an admin has actually added a video
  *  (no empty-state placeholder here — this sits below a sign-up form, and an
  *  empty "no guides yet" box there would just look broken). */
-export function HelpGuidesSection() {
+export function HelpGuidesSection({ heading = 'New here? Watch a quick guide' }: { heading?: string }) {
   const [videos, setVideos] = useState<HelpGuideVideo[] | null>(null);
 
   useEffect(() => {
@@ -30,7 +30,7 @@ export function HelpGuidesSection() {
   return (
     <div className="mt-6 w-full max-w-md">
       <h2 className="text-center text-sm font-bold uppercase tracking-wide text-text-secondary">
-        New here? Watch a quick guide
+        {heading}
       </h2>
       <div className="mt-3 flex flex-col gap-2">
         {videos.map((v) => {

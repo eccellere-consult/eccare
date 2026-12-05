@@ -10,18 +10,10 @@ import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
-import {
-  isValidEmail,
-  isValidAnyPhone,
-  isInternationalPhone,
-  EMAIL_FORMAT_MESSAGE,
-  PHONE_FORMAT_MESSAGE,
-  ANY_PHONE_FORMAT_MESSAGE,
-  INTERNATIONAL_ROLE_MESSAGE,
-} from '@/lib/validation';
+import { isValidEmail, isValidAnyPhone, isInternationalPhone } from '@/lib/validation';
 import { PhoneField } from '@/components/phone-field';
 import { DateOfBirthField } from '@/components/dob-field';
-import { checkDateOfBirth, roleForAge, DOB_ERROR_MESSAGES } from '@/lib/age';
+import { checkDateOfBirth, roleForAge, MIN_REGISTRATION_AGE, type DobCheck } from '@/lib/age';
 import { HelpGuidesSection } from '@/components/help-guides-section';
 import { TourButton } from '@/components/tour/TourButton';
 import { DedicationFooter } from '@/components/dedication-footer';
@@ -31,44 +23,34 @@ import { CARE_STAFF_CATEGORY } from '@/lib/care-staff';
 import { ShareLocationButton } from '@/components/share-location-button';
 import { SUPPORTED_LANGUAGES } from '@/lib/i18n/languages';
 import { t as translate, type TranslationKey } from '@/lib/i18n/dictionary';
-import { CommunityJoinFields, useJoinFields, type CommunityOption } from '@/components/community/join-fields';
-
-const LOGIN_LANGUAGE_STORAGE_KEY = 'ec-login-language';
-
-/** No account (and thus no stored `language`) exists yet on this screen, so it
- *  can't use the elder LanguageProvider (lib/i18n/language-context.tsx), which
- *  is seeded from a server-loaded user. This is a standalone, localStorage-
- *  backed pick instead — best-effort, same defensive try/catch-and-ignore
- *  style already used elsewhere in this app for browser-only reads. */
-function useLoginLanguage() {
-  const [uiLanguage, setUiLanguageState] = useState('en');
-
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(LOGIN_LANGUAGE_STORAGE_KEY);
-      if (stored) setUiLanguageState(stored);
-    } catch {
-      // Private browsing / blocked storage — just stay on English.
-    }
-  }, []);
-
-  function setUiLanguage(lang: string) {
-    setUiLanguageState(lang);
-    try {
-      localStorage.setItem(LOGIN_LANGUAGE_STORAGE_KEY, lang);
-    } catch {
-      // Best-effort — the pick still applies for this page view either way.
-    }
-  }
-
-  return [uiLanguage, setUiLanguage] as const;
-}
+import { CommunityJoinFields, useJoinFields, houseMessage, type CommunityOption } from '@/components/community/join-fields';
+import { useInEcApp } from '@/components/use-in-ec-app';
+import { inAppSignIn, sendSessionToApp, type SignedIn } from '@/lib/ec-app-signin';
+import { useLoginLanguage } from '@/lib/use-login-language';
 
 const ROLE_HOME: Record<string, string> = {
   elder: '/elder',
   caregiver: '/family',
   admin: '/admin',
   provider: '/provider',
+};
+
+/** The server answers in English; the common refusals are shown in the chosen language. */
+const SERVER_ERROR_KEYS: Partial<Record<string, TranslationKey>> = {
+  INVALID_CREDENTIALS: 'login.error.badCredentials',
+  PHONE_TAKEN: 'login.error.phoneTaken',
+  EMAIL_TAKEN: 'login.error.emailTaken',
+  IDENTIFIER_CONFLICT: 'login.error.identifierConflict',
+  ROLE_MISMATCH: 'login.error.roleMismatch',
+  DELIVERY_OFF: 'login.error.deliveryOff',
+  CARE_STAFF_OFF: 'login.error.careStaffOff',
+};
+
+const DOB_ERROR_KEYS: Record<Exclude<DobCheck, { ok: true }>['reason'], TranslationKey> = {
+  invalid: 'login.error.dobInvalid',
+  future: 'login.error.dobFuture',
+  too_young: 'login.error.dobTooYoung',
+  too_old: 'login.error.dobTooOld',
 };
 
 async function api(path: string, body: unknown, t: (k: TranslationKey) => string) {
@@ -80,12 +62,14 @@ async function api(path: string, body: unknown, t: (k: TranslationKey) => string
   });
   const json = await res.json();
   if (!res.ok || !json.success) {
-    throw new Error(json?.error?.message || t('login.errors.genericError'));
+    const key = SERVER_ERROR_KEYS[String(json?.error?.code)];
+    throw new Error(key ? t(key) : json?.error?.message || t('login.errors.genericError'));
   }
   return json.data;
 }
 
-function SignInForm({ onSuccess, t }: { onSuccess: (role: string) => void; t: (k: TranslationKey) => string }) {
+function SignInForm({ onSuccess, t }: { onSuccess: (session: SignedIn) => void; t: (k: TranslationKey) => string }) {
+  const inEcApp = useInEcApp();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
@@ -97,8 +81,7 @@ function SignInForm({ onSuccess, t }: { onSuccess: (role: string) => void; t: (k
     setError('');
     setLoading(true);
     try {
-      const data = await api('/auth/login', { identifier, password, rememberMe }, t);
-      onSuccess(data.user.role);
+      onSuccess(await api('/auth/login', { identifier, password, rememberMe }, t));
     } catch (err) {
       setError(err instanceof Error ? err.message : t('login.signIn.failed'));
     } finally {
@@ -123,29 +106,34 @@ function SignInForm({ onSuccess, t }: { onSuccess: (role: string) => void; t: (k
         <p className="text-xs text-text-secondary">{t('login.signIn.intlHint')}</p>
       </div>
       <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-x-3">
           <Label htmlFor="password">{t('login.signIn.password')}</Label>
-          <Link href="/forgot-password" className="text-sm font-semibold text-primary-600 hover:underline">
+          <Link href="/forgot-password" className="ml-auto inline-flex min-h-11 items-center text-sm font-semibold text-primary-600 hover:underline">
             {t('login.signIn.forgotPassword')}
           </Link>
         </div>
         <PasswordInput
           id="password"
           autoComplete="current-password"
+          showLabel={t('login.password.show')}
+          hideLabel={t('login.password.hide')}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
       </div>
-      <label className="flex items-center gap-2 text-sm text-text-secondary">
-        <input
-          type="checkbox"
-          checked={rememberMe}
-          onChange={(e) => setRememberMe(e.target.checked)}
-          className="h-5 w-5 rounded border-border pointer-coarse:h-6 pointer-coarse:w-6"
-        />
-        {t('login.signIn.rememberMe')}
-      </label>
-      {error && <p className="text-sm text-danger-600">{error}</p>}
+      {/* The app keeps people signed in with its own PIN, so there is nothing to choose there. */}
+      {inEcApp !== true && (
+        <label className="flex min-h-11 items-center gap-2 text-sm text-text-secondary">
+          <input
+            type="checkbox"
+            checked={rememberMe}
+            onChange={(e) => setRememberMe(e.target.checked)}
+            className="h-5 w-5 rounded border-border pointer-coarse:h-6 pointer-coarse:w-6"
+          />
+          {t('login.signIn.rememberMe')}
+        </label>
+      )}
+      {error && <p role="alert" className="text-sm text-danger-600">{error}</p>}
       <Button type="submit" disabled={loading} size="lg">
         {loading ? t('login.signIn.signingIn') : t('login.signIn.signIn')}
       </Button>
@@ -165,7 +153,7 @@ const OTP_RESEND_SECONDS = 30;
  *
  *  A browser can't read a WhatsApp message directly (the WebOTP API only sees
  *  SMS), so "Copy code" in WhatsApp is the one tap this can't remove. */
-function OtpSignInForm({ onSuccess, t }: { onSuccess: (role: string) => void; t: (k: TranslationKey) => string }) {
+function OtpSignInForm({ onSuccess, t }: { onSuccess: (session: SignedIn) => void; t: (k: TranslationKey) => string }) {
   const [phone, setPhone] = useState('');
   const [step, setStep] = useState<'phone' | 'code'>('phone');
   const [code, setCode] = useState('');
@@ -180,7 +168,7 @@ function OtpSignInForm({ onSuccess, t }: { onSuccess: (role: string) => void; t:
     e?.preventDefault();
     setError('');
     if (!isValidAnyPhone(phone)) {
-      setError(ANY_PHONE_FORMAT_MESSAGE);
+      setError(t('login.error.anyPhone'));
       return;
     }
     setBusy(true);
@@ -206,8 +194,7 @@ function OtpSignInForm({ onSuccess, t }: { onSuccess: (role: string) => void; t:
     setBusy(true);
     setListenLeft(0);
     try {
-      const data = await api('/auth/verify-otp', { phone: phone.trim(), otp: value, rememberMe: true }, t);
-      onSuccess(data.user.role);
+      onSuccess(await api('/auth/verify-otp', { phone: phone.trim(), otp: value, rememberMe: true }, t));
     } catch (err) {
       setError(err instanceof Error ? err.message : t('login.otp.failed'));
       setCode('');
@@ -269,6 +256,7 @@ function OtpSignInForm({ onSuccess, t }: { onSuccess: (role: string) => void; t:
             value={phone}
             onChange={setPhone}
             allowInternational
+            mobileLabel={t('login.phone.mobile')}
             placeholder={t('login.signIn.identifierPlaceholder')}
             countryLabel={t('login.phone.country')}
             otherLabel={t('login.phone.other')}
@@ -315,7 +303,7 @@ function OtpSignInForm({ onSuccess, t }: { onSuccess: (role: string) => void; t:
           <button
             type="button"
             onClick={() => setListenLeft(0)}
-            className="shrink-0 font-semibold text-primary-600 hover:underline"
+            className="min-h-11 shrink-0 font-semibold text-primary-600 hover:underline"
           >
             {t('login.otp.stopListening')}
           </button>
@@ -330,7 +318,7 @@ function OtpSignInForm({ onSuccess, t }: { onSuccess: (role: string) => void; t:
           type="button"
           disabled={resendLeft > 0 || busy}
           onClick={() => sendCode()}
-          className="font-semibold text-primary-600 hover:underline disabled:text-text-secondary disabled:no-underline"
+          className="min-h-11 font-semibold text-primary-600 hover:underline disabled:text-text-secondary disabled:no-underline"
         >
           {resendLeft > 0 ? t('login.otp.resendIn').replace('{seconds}', String(resendLeft)) : t('login.otp.resend')}
         </button>
@@ -341,7 +329,7 @@ function OtpSignInForm({ onSuccess, t }: { onSuccess: (role: string) => void; t:
             setError('');
             setListenLeft(0);
           }}
-          className="font-semibold text-text-secondary hover:underline"
+          className="min-h-11 font-semibold text-text-secondary hover:underline"
         >
           {t('login.otp.changeNumber')}
         </button>
@@ -377,7 +365,7 @@ function CreateAccountForm({
   uiLanguage,
   initialKind = 'person',
 }: {
-  onSuccess: (role: string) => void;
+  onSuccess: (session: SignedIn) => void;
   t: (k: TranslationKey) => string;
   uiLanguage: string;
   /** 'provider' when the page was opened from a "register as a service provider" link (?join=provider). */
@@ -409,6 +397,34 @@ function CreateAccountForm({
   // An elder's sign-up has a second and last step — their community — and the account is only created
   // once that is complete, so nobody is left without one.
   const [step, setStep] = useState<'details' | 'community'>('details');
+  const inEcApp = useInEcApp();
+  // In the app, the phone's Back button must step back through sign-up, not close the app.
+  const pushedStep = useRef(false);
+  useEffect(() => {
+    function onPop() {
+      if (!pushedStep.current || window.history.state?.ecStep) return;
+      pushedStep.current = false;
+      setStep('details');
+      setError('');
+    }
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  function openCommunityStep() {
+    if (inAppSignIn()) {
+      window.history.pushState({ ...window.history.state, ecStep: 'community' }, '');
+      pushedStep.current = true;
+    }
+    setStep('community');
+  }
+  function backToDetails() {
+    if (pushedStep.current) {
+      window.history.back();
+      return;
+    }
+    setStep('details');
+    setError('');
+  }
   const join = useJoinFields((q) =>
     fetch(`/api/v1/auth/community-options?q=${encodeURIComponent(q)}`)
       .then((r) => r.json())
@@ -448,6 +464,8 @@ function CreateAccountForm({
 
   const resolvedCategory = category === 'other' ? otherCategory.trim() : category;
 
+  const dobError = (reason: keyof typeof DOB_ERROR_KEYS) => fill(DOB_ERROR_KEYS[reason], { age: MIN_REGISTRATION_AGE });
+
   /** The checks on the details step; shows the first problem and says whether all is well. */
   function detailsOk(): boolean {
     if (accountKind === 'person') {
@@ -456,7 +474,7 @@ function CreateAccountForm({
         return false;
       }
       if (dobCheck && !dobCheck.ok) {
-        setError(DOB_ERROR_MESSAGES[dobCheck.reason]);
+        setError(dobError(dobCheck.reason));
         return false;
       }
     }
@@ -465,15 +483,15 @@ function CreateAccountForm({
       return false;
     }
     if (!isValidAnyPhone(phone)) {
-      setError(role === 'caregiver' ? ANY_PHONE_FORMAT_MESSAGE : PHONE_FORMAT_MESSAGE);
+      setError(t(role === 'caregiver' ? 'login.error.anyPhone' : 'login.error.phone'));
       return false;
     }
     if (isInternationalPhone(phone) && role !== 'caregiver') {
-      setError(INTERNATIONAL_ROLE_MESSAGE);
+      setError(t('login.error.intlRole'));
       return false;
     }
     if (email.trim() && !isValidEmail(email)) {
-      setError(EMAIL_FORMAT_MESSAGE);
+      setError(t('login.error.email'));
       return false;
     }
     if (password.length < 8) {
@@ -498,16 +516,16 @@ function CreateAccountForm({
       if (!detailsOk()) return;
       // An elder goes on to choose their community; the account is created only after that.
       if (role === 'elder') {
-        setStep('community');
+        openCommunityStep();
         return;
       }
     } else if (!join.target || !join.houseCheck?.ok) {
-      setError(join.houseCheck && !join.houseCheck.ok ? join.houseCheck.message : t(join.target ? 'community.house.required' : 'community.join.chooseFirst'));
+      setError(join.houseCheck && !join.houseCheck.ok ? houseMessage(join.houseCheck, t) : t(join.target ? 'community.house.required' : 'community.join.chooseFirst'));
       return;
     }
     setLoading(true);
     try {
-      const data = await api(
+      const session: SignedIn = await api(
         '/auth/register',
         {
           name,
@@ -545,7 +563,7 @@ function CreateAccountForm({
         },
         t,
       );
-      onSuccess(data.user.role);
+      onSuccess(session);
     } catch (err) {
       setError(err instanceof Error ? err.message : t('login.errors.couldNotCreateAccount'));
     } finally {
@@ -559,9 +577,9 @@ function CreateAccountForm({
         <div className="flex flex-col gap-1">
           <button
             type="button"
-            onClick={() => { setStep('details'); setError(''); }}
+            onClick={backToDetails}
             disabled={loading}
-            className="self-start text-sm font-semibold text-primary-600 hover:underline"
+            className="min-h-11 self-start text-sm font-semibold text-primary-600 hover:underline"
           >
             ← {t('login.register.back')}
           </button>
@@ -586,14 +604,14 @@ function CreateAccountForm({
     <form onSubmit={register} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <Label>{t('login.role.iAm')}</Label>
-        <div className="flex h-12 items-center rounded-xl bg-primary-50 p-1">
+        <div className="flex items-stretch rounded-xl bg-primary-50 p-1">
           {ACCOUNT_KIND_OPTIONS.map(({ value, labelKey }) => (
             <button
               key={value}
               type="button"
               onClick={() => setAccountKind(value)}
               className={cn(
-                'flex-1 rounded-lg py-2 text-xs font-semibold transition-colors sm:text-sm',
+                'min-h-11 flex-1 rounded-lg px-2 py-2 text-sm font-semibold transition-colors',
                 accountKind === value ? 'bg-surface text-primary-900 shadow-sm' : 'text-primary-900/70',
               )}
             >
@@ -629,7 +647,7 @@ function CreateAccountForm({
               {role === 'elder' ? t('login.dob.asElder') : t('login.dob.asFamily')}
             </p>
           ) : dobCheck && !dobCheck.ok ? (
-            <p className="text-sm text-danger-600">{DOB_ERROR_MESSAGES[dobCheck.reason]}</p>
+            <p className="text-sm text-danger-600">{dobError(dobCheck.reason)}</p>
           ) : (
             <p className="text-xs text-text-secondary">{t('login.dob.helper')}</p>
           )}
@@ -642,6 +660,7 @@ function CreateAccountForm({
           value={phone}
           onChange={setPhone}
           allowInternational={role === 'caregiver'}
+          mobileLabel={t('login.phone.mobile')}
           placeholder={t('login.register.phoneNumberPlaceholder')}
           countryLabel={t('login.phone.country')}
           otherLabel={t('login.phone.other')}
@@ -665,6 +684,8 @@ function CreateAccountForm({
         <PasswordInput
           id="reg-password"
           autoComplete="new-password"
+          showLabel={t('login.password.show')}
+          hideLabel={t('login.password.hide')}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder={t('login.register.passwordPlaceholder')}
@@ -676,12 +697,13 @@ function CreateAccountForm({
           <p className="text-xs text-text-secondary">
             {t('login.familyPlan.helper').replace('{trialDays}', String(prices.trialDays))}
           </p>
+          {inEcApp === false && (
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => setBillingCycle('monthly')}
               className={cn(
-                'flex-1 rounded-xl border px-3 py-2 text-sm font-semibold',
+                'min-h-11 flex-1 rounded-xl border px-3 py-2 text-sm font-semibold',
                 billingCycle === 'monthly' ? 'border-primary-600 bg-primary-50 text-primary-900' : 'border-border text-text-secondary',
               )}
             >
@@ -691,18 +713,19 @@ function CreateAccountForm({
               type="button"
               onClick={() => setBillingCycle('annual')}
               className={cn(
-                'flex-1 rounded-xl border px-3 py-2 text-sm font-semibold',
+                'min-h-11 flex-1 rounded-xl border px-3 py-2 text-sm font-semibold',
                 billingCycle === 'annual' ? 'border-primary-600 bg-primary-50 text-primary-900' : 'border-border text-text-secondary',
               )}
             >
               {t('login.familyPlan.perYear').replace('{amount}', String(prices.familyAnnualPrice))}
             </button>
           </div>
+          )}
         </div>
       )}
       {role === 'caregiver' && (
         <div className="flex flex-col gap-2 rounded-xl border border-border p-3">
-          <label className="flex items-center gap-2 text-sm font-semibold text-text">
+          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-text">
             <input
               type="checkbox"
               checked={isVolunteer}
@@ -724,7 +747,7 @@ function CreateAccountForm({
                       type="button"
                       onClick={() => setAvailability(opt.value)}
                       className={cn(
-                        'rounded-xl border px-3 py-1.5 text-xs font-semibold',
+                        'min-h-11 rounded-xl border px-4 py-2 text-sm font-semibold',
                         availability === opt.value ? 'border-primary-600 bg-primary-50 text-primary-900' : 'border-border text-text-secondary',
                       )}
                     >
@@ -742,7 +765,7 @@ function CreateAccountForm({
                       type="button"
                       onClick={() => toggleAssistanceType(opt.value)}
                       className={cn(
-                        'rounded-xl border px-3 py-1.5 text-xs font-semibold',
+                        'min-h-11 rounded-xl border px-4 py-2 text-sm font-semibold',
                         assistanceTypes.includes(opt.value) ? 'border-primary-600 bg-primary-50 text-primary-900' : 'border-border text-text-secondary',
                       )}
                     >
@@ -778,10 +801,10 @@ function CreateAccountForm({
             >
               <option value="">{t('login.provider.selectCategory')}</option>
               {PROVIDER_CATEGORIES.map((c) => (
-                <option key={c.value} value={c.value}>{c.label}</option>
+                <option key={c.value} value={c.value}>{t(`login.cat.${c.value}`)}</option>
               ))}
-              {deliveryOpen && <option value={DELIVERY_CATEGORY.value}>{DELIVERY_CATEGORY.label}</option>}
-              {careStaffOpen && <option value={CARE_STAFF_CATEGORY.value}>{CARE_STAFF_CATEGORY.label}</option>}
+              {deliveryOpen && <option value={DELIVERY_CATEGORY.value}>{t('login.cat.delivery')}</option>}
+              {careStaffOpen && <option value={CARE_STAFF_CATEGORY.value}>{t('login.cat.home_care_staff')}</option>}
             </select>
           </div>
           {category === 'other' && (
@@ -820,7 +843,18 @@ function CreateAccountForm({
           </div>
           <div className="flex flex-col gap-2">
             <Label>{t('login.provider.businessLocation')}</Label>
-            <ShareLocationButton lat={lat} onLocated={(newLat, newLng) => { setLat(newLat); setLng(newLng); }} onError={setError} />
+            <ShareLocationButton
+              lat={lat}
+              onLocated={(newLat, newLng) => { setLat(newLat); setLng(newLng); setError(''); }}
+              onError={setError}
+              labels={{
+                share: t('login.location.share'),
+                getting: t('login.location.getting'),
+                captured: t('login.location.captured'),
+                unavailable: t('login.location.unavailable'),
+                failed: t('login.location.failed'),
+              }}
+            />
           </div>
         </>
       )}
@@ -838,10 +872,42 @@ function LoginPageContent() {
   const [uiLanguage, setUiLanguage] = useLoginLanguage();
   const t = (key: TranslationKey) => translate(key, uiLanguage);
 
+  const inEcApp = useInEcApp();
+
   // "?join=provider" (used by the Android app's "register as a service provider" link) opens the
   // create-account form with the service-provider choice already selected.
   const joinAsProvider = params.get('join') === 'provider';
   const [view, setView] = useState<'signin' | 'register'>(joinAsProvider ? 'register' : 'signin');
+  const [registerKind, setRegisterKind] = useState<'person' | 'provider'>(joinAsProvider ? 'provider' : 'person');
+  // In the app, the phone's Back button returns from sign-up to sign-in instead of closing the app.
+  const pushedView = useRef(false);
+  useEffect(() => {
+    function onPop() {
+      if (!pushedView.current || window.history.state?.ecView) return;
+      pushedView.current = false;
+      setView('signin');
+    }
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  function openRegister(kind: 'person' | 'provider') {
+    if (inAppSignIn()) {
+      window.history.pushState({ ...window.history.state, ecView: 'register' }, '');
+      pushedView.current = true;
+    }
+    setRegisterKind(kind);
+    setView('register');
+  }
+
+  function openSignIn() {
+    if (pushedView.current) {
+      window.history.back();
+      return;
+    }
+    setView('signin');
+  }
+
   // The WhatsApp-code option only appears once the server says it's actually
   // set up (see /api/v1/auth/otp-status) — never as a dead end.
   const [otpAvailable, setOtpAvailable] = useState(false);
@@ -853,17 +919,12 @@ function LoginPageContent() {
       .catch(() => {});
   }, []);
 
-  function handleSuccess(role: string) {
+  // An elder's community is chosen as the last step of creating the account itself, so after signing
+  // in or registering everyone goes straight home. Inside the app, the app does that itself.
+  function handleSuccess(session: SignedIn) {
+    if (sendSessionToApp(session, uiLanguage)) return;
     const next = params.get('next');
-    router.push(next || ROLE_HOME[role] || '/login');
-    router.refresh();
-  }
-
-  // An elder's community is chosen as the last step of creating the account itself, so by now they
-  // already belong to one; everyone goes straight home.
-  function handleRegistered(role: string) {
-    const next = params.get('next');
-    router.push(next || ROLE_HOME[role] || '/login');
+    router.push(next || ROLE_HOME[session.user.role] || '/login');
     router.refresh();
   }
 
@@ -877,18 +938,20 @@ function LoginPageContent() {
 
         {params.get('deleted') === '1' && (
           <p role="status" className="mb-4 rounded-xl bg-success-50 p-3 text-center text-sm font-semibold text-success-600">
-            Your account has been deleted. Thank you for using EC.
+            {t('login.accountDeleted')}
           </p>
         )}
 
-        <div className="mb-4 flex flex-wrap justify-center gap-1.5" role="group" aria-label={t('login.chooseLanguage')}>
+        <div className="mb-4 flex flex-wrap justify-center gap-2" role="group" aria-label={t('login.chooseLanguage')}>
           {SUPPORTED_LANGUAGES.map((l) => (
             <button
               key={l.code}
               type="button"
               onClick={() => setUiLanguage(l.code)}
+              aria-pressed={uiLanguage === l.code}
+              lang={l.code}
               className={cn(
-                'rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors pointer-coarse:py-2',
+                'min-h-11 min-w-24 rounded-full border px-4 text-sm font-semibold transition-colors',
                 uiLanguage === l.code
                   ? 'border-primary-600 bg-primary-50 text-primary-900'
                   : 'border-border text-text-secondary hover:border-primary-300',
@@ -909,7 +972,7 @@ function LoginPageContent() {
           <CardContent>
             {view === 'register' && (
               <div className="mb-4 flex justify-center">
-                <TourButton tourId="register" />
+                <TourButton tourId="register" label={t('login.tourButton')} />
               </div>
             )}
             {view === 'signin' ? (
@@ -923,29 +986,38 @@ function LoginPageContent() {
                   <button
                     type="button"
                     onClick={() => setUseOtp((v) => !v)}
-                    className="mt-4 w-full text-center text-sm font-semibold text-primary-600 hover:underline"
+                    className="mt-4 min-h-11 w-full text-center text-sm font-semibold text-primary-600 hover:underline"
                   >
                     {useOtp ? t('login.otp.usePassword') : t('login.otp.useCode')}
                   </button>
                 )}
               </>
             ) : (
-              <CreateAccountForm onSuccess={handleRegistered} t={t} uiLanguage={uiLanguage} initialKind={joinAsProvider ? 'provider' : 'person'} />
+              <CreateAccountForm key={registerKind} onSuccess={handleSuccess} t={t} uiLanguage={uiLanguage} initialKind={registerKind} />
             )}
 
-            {view === 'signin' && <DemoSignIn onSuccess={handleSuccess} />}
+            {view === 'signin' && <DemoSignIn onSuccess={handleSuccess} t={t} />}
 
             <button
               type="button"
-              onClick={() => setView(view === 'signin' ? 'register' : 'signin')}
-              className="mt-6 w-full text-center text-sm font-semibold text-primary-600 hover:underline"
+              onClick={() => (view === 'signin' ? openRegister('person') : openSignIn())}
+              className="mt-6 min-h-11 w-full text-center text-sm font-semibold text-primary-600 hover:underline"
             >
               {view === 'signin' ? t('login.newHere') : t('login.alreadyHaveAccount')}
             </button>
+            {view === 'signin' && inEcApp === true && (
+              <button
+                type="button"
+                onClick={() => openRegister('provider')}
+                className="mt-2 min-h-11 w-full rounded-xl border border-border px-3 text-center text-sm font-semibold text-primary-600"
+              >
+                {t('login.provider.registerHere')}
+              </button>
+            )}
           </CardContent>
         </Card>
 
-        {view === 'register' && <HelpGuidesSection />}
+        {view === 'register' && <HelpGuidesSection heading={t('login.guides.heading')} />}
         <DedicationFooter />
       </div>
     </main>
