@@ -64,13 +64,15 @@ export async function deleteAccount(userId: string): Promise<void> {
   const id = userId;
 
   // Remember the uploaded files before their rows are gone.
-  const [user, prescriptions, memories, coverage, listings, rentals] = await Promise.all([
+  const [user, prescriptions, memories, coverage, listings, rentals, adviceFiles] = await Promise.all([
     prisma.user.findUnique({ where: { id }, select: { avatarUrl: true } }),
     prisma.prescription.findMany({ where: { userId: id }, select: { filePath: true } }),
     prisma.memory.findMany({ where: { elderUserId: id }, select: { imagePath: true } }),
     prisma.healthCoverageItem.findMany({ where: { userId: id }, select: { filePath: true } }),
     prisma.marketplaceListing.findMany({ where: { postedById: id }, select: { imagePath: true } }),
     prisma.rentalListing.findMany({ where: { postedById: id }, select: { imagePath: true } }),
+    // Documents on advice requests: their rows are removed along with the request.
+    prisma.vaultDocument.findMany({ where: { consultationRequest: { elderUserId: id } }, select: { filePath: true } }),
   ]);
   const files = [
     user?.avatarUrl,
@@ -79,6 +81,7 @@ export async function deleteAccount(userId: string): Promise<void> {
     ...coverage.map((c) => c.filePath),
     ...listings.map((l) => l.imagePath),
     ...rentals.map((r) => r.imagePath),
+    ...adviceFiles.map((d) => d.filePath),
   ].filter((f): f is string => !!f);
 
   await prisma.$transaction([

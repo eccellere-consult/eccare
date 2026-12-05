@@ -58,15 +58,16 @@ export default function DeleteAccountPage() {
         <Section title="What is deleted">
           <Ul
             items={[
-              'Your name, phone number, email address, home address, date of birth, blood group, photo, password and PIN.',
+              'Your name, phone number, email address, home address, date of birth, photo, password and PIN, and your emergency card (blood group, allergies, conditions and notes).',
               'Your medicines and reminders, prescriptions (and the photos), appointments, health notes, mood check-ins, health documents and SOS history.',
-              'Your emergency and other contacts, memories (photos), saved bills, voice history and meal and other reminders.',
+              'Your emergency and other contacts, memories (photos), saved bills, voice history, meal and other reminders, and your requests for advice with their documents.',
               'Your links with family members, and the devices registered to receive your alerts.',
               'Your community membership, and the chat messages, greetings, questions, marketplace and rental listings and job posts you wrote.',
             ]}
           />
           <p className="leading-relaxed text-text-secondary">
-            Photos and files you uploaded are removed from our storage at the same time.
+            Your profile photo, prescriptions, memories, health documents, listing photos and advice documents are
+            also removed from our file storage at the same time.
           </p>
         </Section>
 
@@ -74,7 +75,9 @@ export default function DeleteAccountPage() {
           <Ul
             items={[
               'Records of orders, payments and subscriptions, kept without your name, because accounting and tax rules require us to keep them.',
-              'Notices, events and documents that a community committee published, which belong to the community. They no longer carry your name.',
+              'Notices, events and documents that a community committee published, and shared community entries such as a local doctor you added, which belong to the community. They no longer carry your name.',
+              'A house location saved on the community map, which belongs to the house. Write to us if you want it removed.',
+              'Contact details and papers sent when applying to register a community. Write to us if you want them removed.',
               'Information other people entered about you on their own accounts, for example a family member’s own contact list. We unlink you from it.',
               'Copies inside routine backups, until those backups are replaced in the normal backup cycle.',
             ]}
