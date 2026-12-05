@@ -221,9 +221,9 @@ export default function PrivacyPolicyPage() {
           <P>
             We use common industry measures to protect your information, including encrypted
             connections (HTTPS) for data in transit, one-way cryptographic hashing for passwords and
-            PINs (bcrypt), and access checks that limit who can view health, location and family
-            information. No method of transmission or storage is 100% secure, and we cannot
-            guarantee absolute security.
+            PINs (bcrypt), and sign-in and permission checks on the screens that show health,
+            location and family information. No method of transmission or storage is 100% secure,
+            and we cannot guarantee absolute security.
           </P>
         </Section>
 
